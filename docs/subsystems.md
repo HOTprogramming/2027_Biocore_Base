@@ -319,7 +319,7 @@ This is how the intake is connected. A new subsystem needs the same five steps.
    - `intake.stop()` in `disabledInit()`;
    - an `EnergyMeter` for it (`Energy/Intake`).
 3. **`RobotManager.java`:** the robot states that run its commands (`INTAKING` runs `intake.intake()`, `OUTTAKING` runs `intake.outtake()`) and their transitions. Buttons and autos ask for states; they never run subsystem commands directly.
-4. **`PitTestOpMode.java`:** steps that run its commands (stow, deploy and roll in, outtake), so the pit crew can check it.
+4. **`PitTestOpMode.java`:** steps that run its commands (stow, deploy and roll in, outtake), so the pit crew can check it. Each step has a minimum time (long enough for HOTWire's check window), a goal (`intake::isStowed`, ...) and a timeout.
 5. **Tests:** `./gradlew build` runs the whole robot in simulation. `RobotSimTest` holds the intake trigger and checks that the pivot deploys and the roller spins; add checks like these for new behavior.
 
 ## Checking on the robot

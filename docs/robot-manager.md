@@ -198,9 +198,9 @@ var shooting =
 
 ## The pit test is different
 
-The pit test (`opmodes/PitTestOpMode.java`) runs subsystem commands directly (`intake.stow()`, `intake.intake()`), one step at a time. That's fine there: nothing asks for robot states during the pit test, so the state machine sits in `IDLE`, which uses no subsystem, and nothing is taken away from it. Between steps (after a step ends or B stops it), the intake's own `idle()` takes over and stows it.
+The pit test (`opmodes/PitTestOpMode.java`) runs subsystem commands directly (`intake.stow()`, `intake.intake()`), one step at a time, while the operator holds both triggers (letting go stops the step; holding again restarts it). That's fine there: nothing asks for robot states during the pit test, so the state machine sits in `IDLE`, which uses no subsystem, and nothing is taken away from it. Between steps (after a step ends or the triggers are let go), the intake's own `idle()` takes over and stows it.
 
-It reads its buttons in `periodic()` and schedules each step itself, instead of binding buttons with `onTrue`. That's on purpose. A button press means "stop whatever step is running and start this one", and two Commands v3 rules get in the way of doing that with bindings: scheduling a command that's already running doesn't restart it (so "run again" would do nothing), and a command scheduled from inside another command ends when that command ends. Scheduling from the opmode works, and v3 still cancels the step when the opmode ends.
+It reads the triggers in `periodic()` and schedules each step itself, instead of binding them with `whileTrue`. That's on purpose. The opmode decides when a step ends (its time, its goal, its timeout) and which step comes next, and two Commands v3 rules get in the way of doing that with bindings: scheduling a command that's already running doesn't restart it (so restarting a step would do nothing), and a command scheduled from inside another command ends when that command ends. Scheduling from the opmode works, and v3 still cancels the step when the opmode ends.
 
 ## Logs and dashboard
 

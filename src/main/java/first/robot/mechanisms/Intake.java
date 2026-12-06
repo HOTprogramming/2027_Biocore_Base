@@ -140,6 +140,11 @@ public class Intake implements Mechanism {
     return pivot.isActive() && pivot.getTarget() == PIVOT_STOWED && pivot.atTarget();
   }
 
+  /** True when the rollers are at their target speed. */
+  public boolean rollersAtTarget() {
+    return roller.atTarget();
+  }
+
   /** Roller speed (rps). */
   public double rollerSpeed() {
     return roller.getState();

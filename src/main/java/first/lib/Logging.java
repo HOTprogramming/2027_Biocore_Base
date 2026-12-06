@@ -66,4 +66,14 @@ public final class Logging {
   public static void live(String name, boolean value) {
     Telemetry.log(LIVE + "/" + name, value);
   }
+
+  /** Logs a whole number to the file and shows it on dashboards under {@code HOT/<name>}. */
+  public static void live(String name, long value) {
+    Telemetry.log(LIVE + "/" + name, value);
+  }
+
+  /** Logs a list of texts to the file and shows it on dashboards under {@code HOT/<name>}. */
+  public static void live(String name, String[] value) {
+    Telemetry.log(LIVE + "/" + name, value);
+  }
 }

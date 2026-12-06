@@ -80,6 +80,31 @@ class RobotSimTest {
     return live.getEntry("Pit/Step").getString("");
   }
 
+  String pitState() {
+    return live.getEntry("Pit/State").getString("");
+  }
+
+  /** The pit test's dead-man: both driver triggers. */
+  void holdTriggers(boolean held) throws InterruptedException {
+    driver.setLeftTriggerAxis(held ? 1.0 : 0.0);
+    driver.setRightTriggerAxis(held ? 1.0 : 0.0);
+    driver.notifyNewData();
+    hold(0.2);
+  }
+
+  /** Waits up to {@code seconds} for {@code done}; true if it happened. */
+  boolean waitFor(java.util.function.BooleanSupplier done, double seconds)
+      throws InterruptedException {
+    long end = System.nanoTime() + (long) (seconds * 1e9);
+    while (System.nanoTime() < end) {
+      if (done.getAsBoolean()) {
+        return true;
+      }
+      hold(0.1);
+    }
+    return done.getAsBoolean();
+  }
+
   @Test
   void theWholeRobot() throws InterruptedException {
     assertTrue(HAL.initialize());
@@ -170,21 +195,52 @@ class RobotSimTest {
       hold(2.0);
       assertEquals(State.IDLE, robot.manager.state());
 
-      // ---- Pit test: nothing until a button; d-pad right runs the next step; B stops.
+      // ---- Pit test: nothing runs until both triggers are held; then every step runs by itself.
       select("Pit Test");
       enable();
-      assertEquals("press d-pad right to start", pitStep());
-      press(Gamepad.Button.DPAD_RIGHT);
-      assertTrue(pitStep().startsWith("1/6 Intake stow"), pitStep());
-      press(Gamepad.Button.DPAD_RIGHT);
-      assertTrue(pitStep().startsWith("2/6 Intake deploy"), pitStep());
-      assertTrue(pitStep().endsWith("(running)"), pitStep());
+      assertEquals("idle", pitState());
+      assertEquals("", pitStep());
+      String[] steps = live.getEntry("Pit/Steps").getStringArray(new String[0]);
+      assertEquals(6, steps.length);
+      assertEquals("1/6 Intake stow", steps[0]);
+      assertEquals(6, live.getEntry("Pit/StepCount").getInteger(0));
+      holdTriggers(true);
+      assertEquals("running", pitState());
+      assertEquals("1/6 Intake stow", pitStep());
+      assertTrue(live.getEntry("Pit/Held").getBoolean(false), "dead-man held");
+      // Step 1 runs at least 2 s, then step 2 starts by itself.
+      assertTrue(waitFor(() -> pitStep().startsWith("2/6 Intake deploy"), 5.0), pitStep());
+      assertEquals(2, live.getEntry("Pit/StepIndex").getInteger(0));
       // Pit test only: readings on dashboards too.
       hold(1.5);
       assertTrue(live.getEntry("Pit/Intake/RollerVelocity").getDouble(0) > 10, "live roller");
       assertTrue(live.containsKey("Pit/Drive/TotalAmps"), "live drive amps");
-      press(Gamepad.Button.FACE_RIGHT);
-      assertTrue(pitStep().endsWith("(stopped)"), pitStep());
+      // Let go: the step stops and the test pauses; hold again: that step starts over.
+      holdTriggers(false);
+      assertEquals("paused", pitState());
+      assertTrue(pitStep().startsWith("2/6"), pitStep());
+      assertFalse(live.getEntry("Pit/Held").getBoolean(true), "dead-man let go");
+      holdTriggers(true);
+      assertEquals("running", pitState());
+      assertTrue(pitStep().startsWith("2/6"), "the same step again: " + pitStep());
+      // Keep holding: the rest of the steps run, then the test is finished.
+      assertTrue(waitFor(() -> pitState().equals("finished"), 25.0), pitState() + " " + pitStep());
+      assertTrue(pitStep().startsWith("6/6 Turn"), pitStep());
+      holdTriggers(false);
+      DriverStationSim.setEnabled(false);
+      hold(0.5);
+      assertEquals("finished", pitState(), "a finished run stays finished when disabled");
+
+      // Disable partway: the run is aborted, and that stays on dashboards for HOTWire.
+      select("Pit Test");
+      enable();
+      assertEquals("idle", pitState());
+      holdTriggers(true);
+      assertEquals("running", pitState());
+      DriverStationSim.setEnabled(false);
+      hold(0.5);
+      holdTriggers(false);
+      assertEquals("aborted", pitState());
     } finally {
       DriverStationSim.setEnabled(false);
       DriverStationSim.notifyNewData();

@@ -99,7 +99,7 @@ Logging.live("Robot/BatteryVolts", RobotController.getBatteryVoltage());
 | `Robot/scheduler` | which commands are running (see [Known problems](#known-problems)) |
 | `NT:/HOT/...` | every dashboard value |
 | `NT:/HOT/Build/Version` | which code is running: git branch, commit, "(uncommitted changes)" if any, and build date. Made by the gversion plugin in `build.gradle` (`BuildConstants.java`, made fresh every build and ignored by git) |
-| `NT:/HOT/Pit/Step`, `NT:/HOT/Pit/Intake/...`, `NT:/HOT/Pit/Drive/...` | Pit Test only: the current step, and intake and drive readings (pivot target, position, at-target, amps; roller target, velocity, amps; drive speed, turn rate, amps) |
+| `NT:/HOT/Pit/Step`, `Steps`, `StepIndex`, `StepCount`, `State`, `Held`, `NT:/HOT/Pit/Intake/...`, `NT:/HOT/Pit/Drive/...` | Pit Test only: the current step, the step list, the test's state (idle, running, paused, step done, timed out, finished, aborted) and whether both triggers are held (for HOTWire's Pit Test tab), and intake and drive readings (pivot target, position, at-target, amps; roller target, velocity, amps; drive speed, turn rate, amps) |
 | `/DriverStation/...`, joysticks | mode, enabled, alliance, match time, every stick and button |
 
 ## The motor log (`.hoot`)
