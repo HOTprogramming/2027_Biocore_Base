@@ -5,39 +5,21 @@ import java.util.function.ToDoubleFunction;
 import org.wpilib.epilogue.Logged;
 
 /**
- * One or more motors that spin together: rollers, a flywheel, a kicker. Speeds are in mechanism
- * rotations per second. The constructor picks how speeds are sent ({@link Kraken.VelocityControl});
- * most mechanisms use velocity with voltage.
- *
- * <p>Two ways to run more than one motor (a component normally uses one or the other):
- *
- * <ul>
- *   <li><b>Independent</b> (extra motors passed to the constructor): every motor gets the same
- *       speed and runs its own speed loop. Fine for rollers and flywheels; it's what the 2026 robot
- *       used.
- *   <li><b>Followers</b> ({@link #follower}): only the leader runs the speed loop and the followers
- *       copy its output. Use this when motors share one shaft or gearbox and would fight with their
- *       own loops.
- * </ul>
- *
- * <p>A speed above the maximum, or not a number, is refused and the last good speed stays. If any
- * motor's configuration didn't apply (so its current limits are unknown), every speed is refused
- * and the motors stop. The reason for the latest refusal is logged in {@code refused} ("" when the
- * last speed was accepted) and printed to the console when it changes.
+ * Spins at a speed (rollers, flywheel), in mechanism rotations per second. Extra motors either run
+ * their own loop (constructor) or copy the leader ({@link #follower}). Speeds above the maximum are
+ * refused, and every speed is refused if a configuration failed. Refusals are logged in {@code
+ * refused}.
  */
 @Logged(strategy = Logged.Strategy.OPT_IN)
 public final class VelocityComponent implements Component {
-  /** The first motor: logged in full. Extra independent motors are logged under Motors/name. */
   @Logged private final Kraken leader;
 
-  /** Every motor that gets the speed command: the leader, then any independent motors. */
   private final Kraken[] motors;
 
   private final Followers followers;
   private final double maxRps;
   private final double tolerance;
 
-  /** How speeds are sent: velocity or Motion Magic velocity, voltage or torque current. */
   @Logged private final Kraken.VelocityControl control;
 
   @Logged private double target;
@@ -92,7 +74,6 @@ public final class VelocityComponent implements Component {
     followers.update();
   }
 
-  /** Closed-loop speed; 0 stops the motors (they coast or brake, as configured). */
   @Override
   public void setTarget(double rps) {
     String reason = "";
@@ -116,7 +97,7 @@ public final class VelocityComponent implements Component {
       return;
     }
     if (!reason.isEmpty()) {
-      return; // keep the last good speed
+      return;
     }
     target = rps;
     if (rps == 0) {
@@ -125,11 +106,10 @@ public final class VelocityComponent implements Component {
     }
     active = true;
     for (Kraken m : motors) {
-      m.velocity(rps, 0, control); // followers copy the leader on their own
+      m.velocity(rps, 0, control);
     }
   }
 
-  /** The leader's speed (rps). */
   @Override
   public double getState() {
     return leader.velocity;
@@ -171,7 +151,6 @@ public final class VelocityComponent implements Component {
     return followers.status();
   }
 
-  /** Stops every motor that runs its own loop; followers copy the leader, so they stop too. */
   @Override
   public void stop() {
     active = false;
@@ -180,7 +159,6 @@ public final class VelocityComponent implements Component {
     }
   }
 
-  /** Why the last speed was refused, or "" if it was accepted. */
   public String refused() {
     return refused;
   }
@@ -195,7 +173,6 @@ public final class VelocityComponent implements Component {
     return total(m -> m.statorAmps);
   }
 
-  /** One reading added up over every motor: the leader, independent motors and followers. */
   private double total(ToDoubleFunction<Kraken> reading) {
     double total = followers.total(reading);
     for (Kraken m : motors) {

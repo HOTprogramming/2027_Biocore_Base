@@ -1,8 +1,8 @@
 package first.robot.constants;
 
 /** Controller ports and driving feel. */
-public final class DriverConstants {
-  private DriverConstants() {}
+public final class ControllerConstants {
+  private ControllerConstants() {}
 
   public static final int DRIVER_CONTROLLER_PORT = 0;
   public static final int OPERATOR_CONTROLLER_PORT = 1;

@@ -13,22 +13,13 @@ import org.wpilib.telemetry.Telemetry;
 import org.wpilib.telemetry.TelemetryRegistry;
 
 /**
- * Where logged data goes.
- *
- * <ul>
- *   <li>Everything logged (Epilogue's {@code @Logged} fields and any {@code Telemetry.log} call)
- *       goes to the log file on the robot, which AdvantageScope opens.
- *   <li>Values under {@code HOT/} also go to NetworkTables, for dashboards. Use {@link #live} for
- *       the few values the drive team or pit crew need to see while the robot runs.
- *   <li>The log file also records NetworkTables (so the {@code HOT/} values too), driver station
- *       data, joysticks and console output.
- * </ul>
+ * Everything logged goes to the log file. Values sent with {@link #live} also go to NetworkTables
+ * under {@code /HOT}, for dashboards.
  */
 public final class Logging {
   private Logging() {}
 
-  /** The telemetry path prefix for values that also go to NetworkTables (under /HOT). */
-  public static final String LIVE = "HOT";
+  public static final String BASE_TABLE = "HOT";
 
   /**
    * Starts the log file and routes telemetry. Call once, first thing in the Robot constructor.
@@ -49,31 +40,14 @@ public final class Logging {
     DriverStation.startDataLog(DataLogManager.getLog(), true);
     TelemetryRegistry.registerBackend("", new DataLogTelemetryBackend(DataLogManager.getLog(), ""));
     TelemetryRegistry.registerBackend(
-        LIVE, new NetworkTablesTelemetryBackend(NetworkTableInstance.getDefault(), ""));
+        BASE_TABLE, new NetworkTablesTelemetryBackend(NetworkTableInstance.getDefault(), ""));
   }
 
-  /** Logs a value to the file and shows it on dashboards under {@code HOT/<name>}. */
-  public static void live(String name, String value) {
-    Telemetry.log(LIVE + "/" + name, value);
+  public static void live(String name, Object value) {
+    Telemetry.log(BASE_TABLE + "/" + name, value);
   }
 
-  /** Logs a value to the file and shows it on dashboards under {@code HOT/<name>}. */
-  public static void live(String name, double value) {
-    Telemetry.log(LIVE + "/" + name, value);
-  }
-
-  /** Logs a value to the file and shows it on dashboards under {@code HOT/<name>}. */
-  public static void live(String name, boolean value) {
-    Telemetry.log(LIVE + "/" + name, value);
-  }
-
-  /** Logs a whole number to the file and shows it on dashboards under {@code HOT/<name>}. */
-  public static void live(String name, long value) {
-    Telemetry.log(LIVE + "/" + name, value);
-  }
-
-  /** Logs a list of texts to the file and shows it on dashboards under {@code HOT/<name>}. */
-  public static void live(String name, String[] value) {
-    Telemetry.log(LIVE + "/" + name, value);
+  public static void live(String name, Object[] value) {
+    Telemetry.log(BASE_TABLE + "/" + name, value);
   }
 }

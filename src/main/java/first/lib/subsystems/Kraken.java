@@ -265,11 +265,6 @@ public final class Kraken {
         () -> new Follower(leader.talon.getDeviceID(), alignment));
   }
 
-  /** The CAN bus name ("rio", or a CANivore's name). A follower must be on its leader's bus. */
-  String busName() {
-    return talon.getNetwork().getName();
-  }
-
   /**
    * Logs this motor's readings under {@code Motors/<name>/...} (log file only). For motors that
    * aren't a component's leader; Epilogue logs the leader with its component.

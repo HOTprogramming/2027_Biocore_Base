@@ -2,7 +2,6 @@ package first.lib.subsystems;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
@@ -50,19 +49,6 @@ class FollowerTest {
       c.setTarget(rps);
       Thread.sleep(20);
     }
-  }
-
-  @Test
-  void aFollowerOnAnotherBusIsRefused() {
-    Kraken leader = motor(30, "rio");
-    Kraken other = motor(31, "other");
-    var e =
-        assertThrows(
-            IllegalArgumentException.class,
-            () ->
-                new VelocityComponent(leader, Kraken.VelocityControl.VELOCITY_VOLTAGE, 50, 2)
-                    .follower(other, MotorAlignmentValue.Aligned));
-    assertTrue(e.getMessage().contains("leader's bus"), e.getMessage());
   }
 
   @Test

@@ -129,7 +129,7 @@ private final VelocityComponent roller =
 
 - **`Aligned`** if both motors spin the same way to turn the roller. **`Opposed`** if they face each other (one on each end of the shaft usually means `Opposed`).
 - **The alignment replaces the follower's own `Inverted` setting**, so don't fix the follower's direction in its configuration: change the alignment. Its other settings (current limits, brake or coast) still apply. Gains aren't used.
-- **The follower must be on the leader's CAN bus.** The component refuses it otherwise (the robot code stops with a message at startup).
+- **The follower must be on the leader's CAN bus.** Nothing checks this: a follower on another bus never hears its leader and just sits still.
 - **Never command a follower.** Any other command would replace "follow", and it would stop helping. The component sends commands only to the leader; when the leader stops, the follower stops too.
 - Add more followers by chaining: `.follower(a, ...).follower(b, ...)`.
 - A component can have independent motors **and** followers. The followers copy the first motor.

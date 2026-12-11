@@ -49,7 +49,7 @@ Telemetry.log("Vision/" + name + "/Rejected", reason);
 Telemetry.log("Drive/Pose", state.Pose, Pose2d.struct); // geometry: pass its struct
 ```
 
-- Name it `"<Part>/<Thing>"`, and put the unit in the name when it isn't obvious (`LatencySeconds`, `LoopMs`, `StatorAmps`).
+- Name it `"<Part>/<Thing>"`, and put the unit in the name when it isn't obvious (`LatencySeconds`, `StatorAmps`).
 - For geometry and other WPILib types, pass the type's `struct` (`Pose2d.struct`, `SwerveModuleVelocity.struct`). AdvantageScope then shows it on the field. Prefer structs to protobuf (see [Known problems](#known-problems)).
 
 ### 3. `Logging.live(...)`: file and dashboard
@@ -94,7 +94,6 @@ Logging.live("Robot/BatteryVolts", RobotController.getBatteryVoltage());
 | `Drive/OdometryPeriod`, `Drive/FailedDaqs` | CAN health: odometry should be steady at about 4 ms (250 Hz); failed reads should stay at 0 |
 | `Vision/<camera>/...` | `Pose`, `TagCount`, `AverageDistance`, `Ambiguity`, `LatencySeconds`, `Accepted`, `Rejected` (the reason) |
 | `RobotManager/Wanted`, `NT:/HOT/RobotManager/State` | requested states, and the state the robot is in |
-| `Robot/LoopMs/Sensors`, `Scheduler`, `Logging` | how long each step of the loop took (ms) |
 | `Energy/Drive`, `Energy/Intake`, `Energy/Total` | battery used since robot code started (amp-hours; a battery holds about 18 Ah) |
 | `Robot/scheduler` | which commands are running (see [Known problems](#known-problems)) |
 | `NT:/HOT/...` | every dashboard value |
@@ -111,7 +110,7 @@ CTRE's Phoenix writes `.hoot` files on its own. They have every signal from ever
 The 2027 Driver Station keeps its own `.wpilog` on the laptop. It's the **only** place the robot's console output and errors are saved (see [Known problems](#known-problems)):
 
 - `DS:/Dscomm/Alerts/...`: every alert (a motor configuration failed, CAN errors). An alert's `active` value is 0 if it never fired.
-- `DS:/Dscomm/Console/...`: console lines and errors, with times. Loop overruns and the `robotPeriodic() steps` breakdown are here.
+- `DS:/Dscomm/Console/...`: console lines and errors, with times. Loop overrun warnings are here.
 - Connection status.
 
 ## Getting the logs
@@ -128,7 +127,7 @@ In simulation and tests, logs go to `build/logs` (`gradlew clean` deletes them).
 
 Open `.wpilog` and `.hoot` files in **AdvantageScope** (built into the 2027 Driver Station, or the desktop app). Useful views:
 
-- **Line graph:** targets against readings (`target` and `leader/position`), currents, `LoopMs`.
+- **Line graph:** targets against readings (`target` and `leader/position`), currents.
 - **Odometry (2D field):** `Drive/Pose` and `Vision/<camera>/Pose`. The field must use the same coordinate system as the robot code: "Blue Wall" while `Field.ORIGIN` is `BLUE_WALL`, "Center/Red (Systemcore)" with `CENTER`. AdvantageScope picks it from the field you choose, or set it in Preferences.
 - **Swerve:** `Drive/ModuleVelocities` against `Drive/ModuleTargets`.
 
@@ -138,7 +137,7 @@ What to look for after a drive test:
 - Does the pose path match what the robot did?
 - Current spikes, and the battery voltage dropping under them.
 - CAN trouble: `FailedDaqs` rising, `OdometryPeriod` jumping, `readStatus` not `OK`.
-- Loop overruns: `LoopMs` values over 20 ms, and which step it was.
+- Loop overruns: WPILib's "loop overrun" warning in the Driver Station log.
 
 ## Known problems
 

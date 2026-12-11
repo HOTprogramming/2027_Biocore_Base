@@ -17,18 +17,12 @@ import org.wpilib.networktables.StructSubscriber;
 import org.wpilib.telemetry.Telemetry;
 
 /**
- * One HOTVision camera. Each loop it reads the camera's latest robot pose from NetworkTables
- * ({@code HOTVision/<name>/apriltag}), decides whether to trust it, and adds trusted poses to the
- * drivetrain's pose estimate.
- *
- * <p>Every reading is logged under {@code Vision/<name>/...} with whether it was accepted and why
- * not. A short status is shown on dashboards at {@code HOT/Vision/<name>}.
+ * One HOTVision camera: reads its robot pose each loop, checks it, and adds trusted poses to the
+ * drivetrain. Logged under {@code Vision/<name>/...}.
  */
 public final class Camera {
-  /** What the camera saw. */
   public record Measurement(Pose2d pose, int tagCount, double averageDistance, double ambiguity) {}
 
-  /** Whether to use a measurement, and how much to trust it. */
   public record Result(boolean accepted, String reason, Vector<N3> stdDevs) {
     static Result reject(String reason) {
       return new Result(false, reason, null);
@@ -46,14 +40,12 @@ public final class Camera {
     poseSubscriber = table.getStructTopic("robot_pose2d", Pose2d.struct).subscribe(new Pose2d());
   }
 
-  /** Reads the camera and adds its pose to the drivetrain if it passes the checks. */
   public void update(Drivetrain drivetrain) {
     if (!table.getEntry("has_pose").getBoolean(false)) {
       previous = null;
       log(false, "no pose");
       return;
     }
-    // Read the way the 2026 code did: generic numbers, since HOTVision's exact types may vary.
     double latencySeconds = table.getEntry("latency").getNumber(0).doubleValue() / 1000.0;
     Pose2d pose = poseSubscriber.get();
     int tagCount = (int) table.getEntry("num_tags").getInteger(0);
