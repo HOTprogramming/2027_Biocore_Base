@@ -3,6 +3,7 @@ package first.robot.mechanisms;
 import static first.robot.constants.IntakeConstants.*;
 
 import com.ctre.phoenix6.Utils;
+import com.ctre.phoenix6.signals.MotorAlignmentValue;
 import first.lib.Logging;
 import first.lib.subsystems.Kraken;
 import first.lib.subsystems.PositionComponent;
@@ -14,7 +15,8 @@ import org.wpilib.epilogue.Logged;
 
 /**
  * The example subsystem: an intake with a pivot (a {@link PositionComponent}) and a roller (a
- * {@link VelocityComponent}). Copy this file and {@code IntakeConstants} to start a new subsystem.
+ * {@link VelocityComponent}, three motors: a leader and two followers). Copy this file and {@code
+ * IntakeConstants} to start a new subsystem.
  *
  * <p>Pattern:
  *
@@ -50,15 +52,34 @@ public class Intake implements Mechanism {
   @Logged
   private final VelocityComponent roller =
       new VelocityComponent(
-          new Kraken(
-              "Intake/Roller",
-              ROLLER_MOTOR_ID,
-              ROLLER_BUS,
-              rollerConfig(),
-              SimMotor.ifSimulation(ROLLER_SIM_INERTIA, ROLLER_SIM_GEARING)),
-          Kraken.VelocityControl.VELOCITY_VOLTAGE,
-          ROLLER_MAX_RPS,
-          ROLLER_TOLERANCE_RPS);
+              new Kraken(
+                  "Intake/Roller",
+                  ROLLER_MOTOR_ID,
+                  ROLLER_BUS,
+                  rollerConfig(),
+                  SimMotor.ifSimulation(ROLLER_SIM_INERTIA, ROLLER_SIM_GEARING)),
+              Kraken.VelocityControl.VELOCITY_VOLTAGE,
+              ROLLER_MAX_RPS,
+              ROLLER_TOLERANCE_RPS)
+          // The 2026 robot ran each roller motor's own speed loop at the same target. Here the
+          // other two copy the leader. Check the directions on the robot: each follower's
+          // Motors/<name>/Velocity must have the same sign as the leader's.
+          .follower(
+              new Kraken(
+                  "Intake/Roller2",
+                  ROLLER_2_MOTOR_ID,
+                  ROLLER_BUS,
+                  rollerConfig(),
+                  SimMotor.ifSimulation(ROLLER_SIM_INERTIA, ROLLER_SIM_GEARING)),
+              MotorAlignmentValue.Aligned)
+          .follower(
+              new Kraken(
+                  "Intake/Roller3",
+                  ROLLER_3_MOTOR_ID,
+                  ROLLER_BUS,
+                  rollerConfig(),
+                  SimMotor.ifSimulation(ROLLER_SIM_INERTIA, ROLLER_SIM_GEARING)),
+              MotorAlignmentValue.Opposed);
 
   public Intake() {
     setDefaultCommand(idle());

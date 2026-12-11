@@ -2,7 +2,7 @@
 
 How to build a subsystem and set up its motors, using the intake as the example: `robot/mechanisms/Intake.java` and `robot/constants/IntakeConstants.java`. Copy those two files to start a new subsystem.
 
-The real intake has one pivot motor (with a CANcoder) and one roller motor. The examples below show those, then the other ways the intake could be built: more rollers, two motors on one roller, two motors on the pivot. Every subsystem uses the same setups.
+The real intake has one pivot motor (with a CANcoder) and three roller motors: a leader and two followers. The examples below show one roller motor first, then the other ways the intake could be built: more rollers, more motors on one roller (the real intake), two motors on the pivot. Every subsystem uses the same setups.
 
 ## The pieces
 
@@ -11,7 +11,7 @@ Intake                         a v3 Mechanism: commands like intake(), stow()
  ├─ PositionComponent (pivot)  moves to positions; refuses unsafe ones
  │   └─ Kraken (+ CANcoder)
  └─ VelocityComponent (roller) spins at a speed; refuses speeds above a maximum
-     └─ Kraken
+     └─ Kraken (leader) + 2 follower Krakens
 ```
 
 - **Kraken** (`lib/subsystems/Kraken.java`): one Kraken motor (a TalonFX), and its CANcoder if it has one. It applies the configuration (retrying up to 5 times), reads the motor once per loop, and sends commands only when they change. Nothing but a component should use one.
@@ -29,16 +29,16 @@ Rules that keep this safe:
 
 | The intake has... | Setup | Example below |
 |---|---|---|
-| one roller motor (the real intake) | `VelocityComponent`, one motor | [1](#1-one-roller-motor) |
+| one roller motor | `VelocityComponent`, one motor | [1](#1-one-roller-motor) |
 | top and bottom rollers on separate shafts, same speed | `VelocityComponent`, two motors (independent) | [2](#2-top-and-bottom-rollers-same-speed-independent) |
-| one roller shaft driven by two motors | `VelocityComponent` + `.follower(...)` | [3](#3-one-roller-two-motors-follower) |
+| one roller driven by two or more motors (the real intake: three) | `VelocityComponent` + `.follower(...)` | [3](#3-one-roller-two-motors-follower) |
 | top and bottom rollers at different speeds | two `VelocityComponent`s | [4](#4-top-and-bottom-rollers-at-different-speeds) |
 | a pivot with one motor and a CANcoder (the real intake) | `PositionComponent`, one motor + CANcoder | [5](#5-pivot-with-a-cancoder) |
 | a pivot driven by two motors | `PositionComponent` + `.follower(...)` | [6](#6-pivot-with-two-motors-follower) |
 
 **Independent or follower?** Independent motors each run their own control loop, with the same target. A follower doesn't run a loop: it copies the leader's output inside the motor controller.
 
-- Use **independent** when the motors aren't locked together, or for rollers where it already works (the 2026 robot ran its intake rollers this way).
+- Use **independent** when the motors aren't locked together, or for rollers where it already works (the 2026 robot ran its three intake roller motors this way; this code makes two of them followers).
 - Use a **follower** when the motors are locked together by gears, chain or a shaft, and **always for position**. Two position loops on one gearbox fight: their encoders never agree exactly, so each pushes toward its own idea of the target. That wastes current and heats the motors.
 
 ## Examples
@@ -52,7 +52,7 @@ All examples are fields in `Intake`, with the values in `IntakeConstants` (which
 
 ### 1. One roller motor
 
-This is the real intake's roller.
+The simplest roller. (The real intake's roller has three motors: see example 3.)
 
 ```java
 @Logged
@@ -102,7 +102,7 @@ private final VelocityComponent rollers =
 
 ### 3. One roller, two motors (follower)
 
-One roller shaft with a motor on each end. The leader runs the speed loop; the follower copies its output.
+One roller shaft with a motor on each end. The leader runs the speed loop; the follower copies its output. The real intake does this with three motors (`Intake/Roller` leads, `Intake/Roller2` follows `Aligned`, `Intake/Roller3` follows `Opposed`).
 
 ```java
 @Logged
