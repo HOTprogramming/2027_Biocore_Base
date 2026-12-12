@@ -101,7 +101,7 @@ machine.setInitialState(disabled);
 **Enable and disable.** There's one state machine, made once when the robot code starts, and it runs all the time. It starts in `DISABLED`. Disabling moves any state to `DISABLED`, and enabling moves `DISABLED` to the wanted state (usually `IDLE`), so the robot never comes back from a disable in the middle of an old state.
 
 - If the robot is disabled while a state is using a subsystem (`INTAKING`, `OUTTAKING`), v3 cancels the whole state machine, because a disabled robot can't control the intake. `RobotManager` starts it again in `DISABLED` (`new Trigger(RobotState::isDisabled).ifTrue(machine)` keeps it running while disabled; if it's already running, that does nothing). `state()` reports `DISABLED` whenever the state machine isn't running.
-- **Leaving `DISABLED` goes straight to the wanted state**, not through `IDLE`. That matters because of the rising-edge rule above: transitions remember their condition between uses. Say the robot is disabled during the auto's intaking. `IDLE`'s "intaking is wanted" transition last saw `true`, so if the auto ran again and went through `IDLE`, that transition wouldn't fire and the robot would sit in `IDLE`. Conditions out of `DISABLED` include "is enabled", which is false while disabled, so they always start fresh. `RobotSimTest` checks this case.
+- **Leaving `DISABLED` goes straight to the wanted state**, not through `IDLE`. That matters because of the rising-edge rule above: transitions remember their condition between uses. Say the robot is disabled during the auto's intaking. `IDLE`'s "intaking is wanted" transition last saw `true`, so if the auto ran again and went through `IDLE`, that transition wouldn't fire and the robot would sit in `IDLE`. Conditions out of `DISABLED` include "is enabled", which is false while disabled, so they always start fresh. (Check it on the robot: disable during the auto's intaking, then run the auto again; it should intake.)
 
 ## Adding a state
 
@@ -156,7 +156,7 @@ Example: a `DEPLOYED` state that holds the intake out with the rollers off while
    driver.faceUp().whileTrue(robot.manager.request(State.DEPLOYED));
    ```
 
-5. **Test it:** add a check to `RobotSimTest` (hold the button, check `robot.manager.state()` and the pivot), and add the command to the pit test if the pit crew should be able to run it.
+5. **Test it** on the robot (hold the button; `RobotManager/Wanted` and the state are in the log), and add the command to the pit test if the pit crew should be able to run it.
 
 **A command that finishes** (like `intake.stow()`, which ends once the pivot is in) needs a `whenComplete()` transition, or the state machine exits when it's done. Think through what happens if the button is still held afterwards: if `IDLE` switches straight back to the state, the robot goes back and forth every loop. A command that holds until interrupted (like `deployed()` above) avoids that.
 

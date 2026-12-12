@@ -34,8 +34,8 @@ FRC Team 67 (HOT) robot code: the starter project ("base") for the 2027 season. 
 ## Building
 
 - Use the WPILib 2027 JDK: on the main PC it's `C:\Users\Public\wpilib\2027_alpha7\jdk` (the alpha-7 install also holds the alpha-8 libraries). Set `JAVA_HOME` to the WPILib JDK on whatever computer you are on.
-- `./gradlew build` checks formatting (Spotless) and runs all tests, including `RobotSimTest`, which runs the whole robot in simulation (teleop, the auto, the pit test). Run `./gradlew spotlessApply` before building.
-- Every change must keep `./gradlew build` passing. Add or update tests for behavior changes.
+- `./gradlew build` checks formatting (Spotless) and runs all tests, including `StartupTest`, which starts the robot in simulation and runs every opmode. Run `./gradlew spotlessApply` before building.
+- Every change must keep `./gradlew build` passing. Tests are kept few on purpose (the students won't maintain them; behavior is tested on the robot): `StartupTest` (every opmode runs in simulation without crashing), `FieldTest`, `ComponentLimitsTest`, `GeometryTest`. Don't add tests that check robot details (step names, bus names, exact states): they break whenever the robot changes.
 - If the `frc` MCP server (`.mcp.json`) is available, use it for WPILib 2027 / Phoenix APIs, and pass `frc_season: "2027"`. Many class names changed in 2027 (for example `ChassisSpeeds` → `ChassisVelocities`, `SwerveModuleState` → `SwerveModuleVelocity`), so check, don't guess. Compiling is the final check.
 
 ## Looking at robot logs
