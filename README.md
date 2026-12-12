@@ -72,17 +72,17 @@ On the robot, the WPILib log and CTRE's motor log (`.hoot`) go to their usual pl
 
 ## Build and test
 
-Open in the WPILib 2027 VS Code. From a terminal, set `JAVA_HOME` to `C:\Users\Public\wpilib\2027_alpha7\jdk` first. `./gradlew build` checks formatting and runs the tests, including `RobotSimTest`, which runs the whole robot in simulation through teleop, the auto and the pit test.
+Open in the WPILib 2027 VS Code. From a terminal, set `JAVA_HOME` to `C:\Users\Public\wpilib\2027_alpha7\jdk` first. `./gradlew build` checks formatting and runs the tests. There are only a few, on purpose: `StartupTest` starts the robot in simulation and runs every opmode for a few seconds to check that nothing crashes, and a few small tests check things the robot in the shop can't show (alliance flips, the safety limits in `lib/`). What the robot does is tested on the robot (the pit test).
 
 **Deploy, Build or Test?** (VS Code: the WPILib "W" menu)
 
 | Command | What it does | Runs the tests? | When |
 |---|---|---|---|
 | **Deploy Robot Code** (`./gradlew deploy`) | Compiles and sends the code to the robot | No (it still stops on a compile error) | Trying something on the robot |
-| **Build Robot Code** (`./gradlew build`) | Compiles, checks formatting, runs every test | Yes, about 1 minute | Before you commit or merge |
-| **Test Robot Code** (`./gradlew test`) | Runs every test | Yes, about 1 minute | Checking a change without the robot |
+| **Build Robot Code** (`./gradlew build`) | Compiles, checks formatting, runs every test | Yes, about 20 seconds | Before you commit or merge |
+| **Test Robot Code** (`./gradlew test`) | Runs every test | Yes, about 20 seconds | Checking a change without the robot |
 
-The tests take about a minute because the motor simulation runs in real time: `RobotSimTest` (about 20 s) really drives the robot for that long, and `ControlTypeTest` (about 20 s) spins each motor setup. So at the robot, just deploy. Run **Build** once before you commit: every commit must keep it passing.
+At the robot, just deploy. Run **Build** once before you commit: every commit must keep it passing. A new opmode is tested by itself: `StartupTest` runs every opmode it finds.
 
 **Formatting:** Spotless (Google Java style) formats on save in VS Code (install the recommended Spotless Gradle extension when VS Code asks). `./gradlew spotlessApply` formats everything; the build fails if a file isn't formatted.
 
