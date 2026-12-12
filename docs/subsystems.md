@@ -38,7 +38,7 @@ Rules that keep this safe:
 
 **Independent or follower?** Independent motors each run their own control loop, with the same target. A follower doesn't run a loop: it copies the leader's output inside the motor controller.
 
-- Use **independent** when the motors aren't locked together, or for rollers where it already works (the 2026 robot ran its three intake roller motors this way; this code makes two of them followers).
+- Use **independent** when the motors aren't locked together, or for rollers where it already works.
 - Use a **follower** when the motors are locked together by gears, chain or a shaft, and **always for position**. Two position loops on one gearbox fight: their encoders never agree exactly, so each pushes toward its own idea of the target. That wastes current and heats the motors.
 
 ## Examples
@@ -178,7 +178,7 @@ private final PositionComponent pivot =
 ```
 
 - **Positions** are in pivot rotations: the motor's configuration sets the sensor (`FeedbackSensorSource = RemoteCANcoder`) and the ratio. See `pivotConfig()` in `IntakeConstants`. For the intake, smaller is further out (`PIVOT_DEPLOYED` is 0.07, `PIVOT_STOWED` is 0.61).
-- **Moves use Motion Magic.** The cruise velocity and acceleration are in the motor's configuration. Keep the cruise velocity close to what the pivot really reaches; too high, and it moves at full speed (the 2026-11-24 test saw about 87 A).
+- **Moves use Motion Magic.** The cruise velocity and acceleration are in the motor's configuration. Keep the cruise velocity close to what the pivot really reaches; too high, and it moves at full speed and draws a lot of current (a pivot has hit about 87 A).
 - **In simulation** the CANcoder's magnet offset is 0 (`pivotCancoderConfig(true)`), so simulated positions start at 0.
 - Use it: `pivot.setTarget(PIVOT_DEPLOYED)`, then `coroutine.waitUntil(pivot::atTarget)` in a command. The motor holds the target until it gets a new one or `stop()`.
 
@@ -245,7 +245,7 @@ new PositionComponent(
 
 - **The gains must match the type.** `VOLTAGE` gains are in volts (kV about 0.12 for a Kraken X60); `TORQUE_CURRENT` gains are in amps. Switching the type means new gains.
 - **`POSITION_*`** goes straight to the target as hard as the gains push. **`MOTION_MAGIC_*`** follows a smooth profile from the MotionMagic configuration (cruise velocity and acceleration). **`MOTION_MAGIC_EXPO_*`** uses `MotionMagicExpo_kV` and `kA` instead. For speeds, **`VELOCITY_*`** asks for the new speed at once; **`MOTION_MAGIC_VELOCITY_*`** ramps to it at `MotionMagicAcceleration` (gentler spin-up for a flywheel or heavy roller).
-- **`TORQUE_CURRENT` needs Phoenix Pro** on the motor (the 2026 code used `VELOCITY_TORQUE_CURRENT` for its rollers and indexer, so those motors should have it; check new motors in Tuner X). Its output is capped by the `TorqueCurrent` peaks in the configuration, so set those.
+- **`TORQUE_CURRENT` needs Phoenix Pro** on the motor (check each motor's license in Tuner X). Its output is capped by the `TorqueCurrent` peaks in the configuration, so set those.
 - Limit checks, refusals, `atTarget()` and followers work the same with every type. The log shows the type (`control`).
 
 ## The whole subsystem

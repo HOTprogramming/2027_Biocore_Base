@@ -29,7 +29,7 @@ Auto routine ───┘   (requests)          └─► OUTTAKING  runs intake
 | `INTAKING` | `intake.intake()`: deploy the pivot, then roll in | while intaking is wanted (and outtaking isn't) |
 | `OUTTAKING` | `intake.outtake()`: deploy the pivot and roll out | while outtaking is wanted; it wins over intaking |
 
-So the intake comes in whenever nothing is wanted: let go of the trigger, or the auto's request ends, and the pivot stows. Every intake starts by deploying it again. (Decided after the 2026-11-25 test, where the intake stayed out after teleop and the auto looked like it didn't intake.)
+So the intake comes in whenever nothing is wanted: let go of the trigger, or the auto's request ends, and the pivot stows. Every intake starts by deploying it again. (Otherwise the intake stays out after teleop, and an auto that starts with it out looks like it doesn't intake.)
 
 ## Asking for a state
 
