@@ -5,30 +5,13 @@ import java.util.function.ToDoubleFunction;
 import org.wpilib.epilogue.Logged;
 
 /**
- * Something that moves to positions: a pivot, an arm, an elevator, a wrist, a hood. Positions are
- * in the motor's mechanism units (rotations after the configured sensor ratio). The constructor
- * picks how positions are sent ({@link Kraken.PositionControl}); most mechanisms use Motion Magic
- * with voltage, with the cruise velocity and acceleration from the motor's configuration.
- *
- * <p>One motor (the leader) runs the move. A mechanism with more motors adds them as {@link
- * #follower followers}: they copy the leader's output, so the motors can't fight over the position
- * the way two separate position loops on one gearbox would.
- *
- * <p>Limit checks protect the mechanism, because a bad position can break something:
- *
- * <ul>
- *   <li>A target outside the safe range, or not a number, is refused. The component keeps its last
- *       good target, so an arm or elevator doesn't drop.
- *   <li>Until the component is marked calibrated, or if any motor's configuration didn't apply,
- *       every move is refused and the motors go limp: positions or limits can't be trusted.
- * </ul>
- *
- * <p>The reason for the latest refusal is logged in {@code refused} ("" when the last target was
- * accepted) and printed to the console when it changes.
+ * Moves to positions (pivot, arm, elevator), in mechanism rotations. Extra motors are {@link
+ * #follower followers}. Targets outside the safe range are refused (the last good one stays), and
+ * every move is refused until calibrated or if a configuration failed. Refusals are logged in
+ * {@code refused}.
  */
 @Logged(strategy = Logged.Strategy.OPT_IN)
 public final class PositionComponent implements Component {
-  /** The motor that runs the move: logged in full. Followers are logged under Motors/name. */
   @Logged private final Kraken leader;
 
   private final Followers followers;
@@ -37,7 +20,6 @@ public final class PositionComponent implements Component {
   private final double tolerance;
   private final boolean calibrated;
 
-  /** How positions are sent: straight or Motion Magic, voltage or torque current. */
   @Logged private final Kraken.PositionControl control;
 
   @Logged private double target;
@@ -117,14 +99,13 @@ public final class PositionComponent implements Component {
       return;
     }
     if (!reason.isEmpty()) {
-      return; // keep holding the last good target
+      return;
     }
     target = position;
     active = true;
-    leader.position(position, 0, control); // followers copy the leader on their own
+    leader.position(position, 0, control);
   }
 
-  /** The leader's position. */
   @Override
   public double getState() {
     return leader.position;
@@ -159,14 +140,12 @@ public final class PositionComponent implements Component {
     return followers.status();
   }
 
-  /** Stops the leader (it goes limp); followers copy it, so they stop too. */
   @Override
   public void stop() {
     active = false;
     leader.neutral();
   }
 
-  /** Why the last target was refused, or "" if it was accepted. */
   public String refused() {
     return refused;
   }
@@ -181,7 +160,6 @@ public final class PositionComponent implements Component {
     return total(m -> m.statorAmps);
   }
 
-  /** One reading added up over the leader and its followers. */
   private double total(ToDoubleFunction<Kraken> reading) {
     return reading.applyAsDouble(leader) + followers.total(reading);
   }

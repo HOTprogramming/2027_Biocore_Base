@@ -2,7 +2,7 @@
 
 How to build a subsystem and set up its motors, using the intake as the example: `robot/mechanisms/Intake.java` and `robot/constants/IntakeConstants.java`. Copy those two files to start a new subsystem.
 
-The real intake has one pivot motor (with a CANcoder) and one roller motor. The examples below show those, then the other ways the intake could be built: more rollers, two motors on one roller, two motors on the pivot. Every subsystem uses the same setups.
+The real intake has one pivot motor (with a CANcoder) and three roller motors: a leader and two followers. The examples below show one roller motor first, then the other ways the intake could be built: more rollers, more motors on one roller (the real intake), two motors on the pivot. Every subsystem uses the same setups.
 
 ## The pieces
 
@@ -11,7 +11,7 @@ Intake                         a v3 Mechanism: commands like intake(), stow()
  ├─ PositionComponent (pivot)  moves to positions; refuses unsafe ones
  │   └─ Kraken (+ CANcoder)
  └─ VelocityComponent (roller) spins at a speed; refuses speeds above a maximum
-     └─ Kraken
+     └─ Kraken (leader) + 2 follower Krakens
 ```
 
 - **Kraken** (`lib/subsystems/Kraken.java`): one Kraken motor (a TalonFX), and its CANcoder if it has one. It applies the configuration (retrying up to 5 times), reads the motor once per loop, and sends commands only when they change. Nothing but a component should use one.
@@ -29,16 +29,16 @@ Rules that keep this safe:
 
 | The intake has... | Setup | Example below |
 |---|---|---|
-| one roller motor (the real intake) | `VelocityComponent`, one motor | [1](#1-one-roller-motor) |
+| one roller motor | `VelocityComponent`, one motor | [1](#1-one-roller-motor) |
 | top and bottom rollers on separate shafts, same speed | `VelocityComponent`, two motors (independent) | [2](#2-top-and-bottom-rollers-same-speed-independent) |
-| one roller shaft driven by two motors | `VelocityComponent` + `.follower(...)` | [3](#3-one-roller-two-motors-follower) |
+| one roller driven by two or more motors (the real intake: three) | `VelocityComponent` + `.follower(...)` | [3](#3-one-roller-two-motors-follower) |
 | top and bottom rollers at different speeds | two `VelocityComponent`s | [4](#4-top-and-bottom-rollers-at-different-speeds) |
 | a pivot with one motor and a CANcoder (the real intake) | `PositionComponent`, one motor + CANcoder | [5](#5-pivot-with-a-cancoder) |
 | a pivot driven by two motors | `PositionComponent` + `.follower(...)` | [6](#6-pivot-with-two-motors-follower) |
 
 **Independent or follower?** Independent motors each run their own control loop, with the same target. A follower doesn't run a loop: it copies the leader's output inside the motor controller.
 
-- Use **independent** when the motors aren't locked together, or for rollers where it already works (the 2026 robot ran its intake rollers this way).
+- Use **independent** when the motors aren't locked together, or for rollers where it already works.
 - Use a **follower** when the motors are locked together by gears, chain or a shaft, and **always for position**. Two position loops on one gearbox fight: their encoders never agree exactly, so each pushes toward its own idea of the target. That wastes current and heats the motors.
 
 ## Examples
@@ -52,7 +52,7 @@ All examples are fields in `Intake`, with the values in `IntakeConstants` (which
 
 ### 1. One roller motor
 
-This is the real intake's roller.
+The simplest roller. (The real intake's roller has three motors: see example 3.)
 
 ```java
 @Logged
@@ -102,7 +102,7 @@ private final VelocityComponent rollers =
 
 ### 3. One roller, two motors (follower)
 
-One roller shaft with a motor on each end. The leader runs the speed loop; the follower copies its output.
+One roller shaft with a motor on each end. The leader runs the speed loop; the follower copies its output. The real intake does this with three motors (`Intake/Roller` leads, `Intake/Roller2` follows `Aligned`, `Intake/Roller3` follows `Opposed`).
 
 ```java
 @Logged
@@ -129,7 +129,7 @@ private final VelocityComponent roller =
 
 - **`Aligned`** if both motors spin the same way to turn the roller. **`Opposed`** if they face each other (one on each end of the shaft usually means `Opposed`).
 - **The alignment replaces the follower's own `Inverted` setting**, so don't fix the follower's direction in its configuration: change the alignment. Its other settings (current limits, brake or coast) still apply. Gains aren't used.
-- **The follower must be on the leader's CAN bus.** The component refuses it otherwise (the robot code stops with a message at startup).
+- **The follower must be on the leader's CAN bus.** Nothing checks this: a follower on another bus never hears its leader and just sits still.
 - **Never command a follower.** Any other command would replace "follow", and it would stop helping. The component sends commands only to the leader; when the leader stops, the follower stops too.
 - Add more followers by chaining: `.follower(a, ...).follower(b, ...)`.
 - A component can have independent motors **and** followers. The followers copy the first motor.
@@ -178,7 +178,7 @@ private final PositionComponent pivot =
 ```
 
 - **Positions** are in pivot rotations: the motor's configuration sets the sensor (`FeedbackSensorSource = RemoteCANcoder`) and the ratio. See `pivotConfig()` in `IntakeConstants`. For the intake, smaller is further out (`PIVOT_DEPLOYED` is 0.07, `PIVOT_STOWED` is 0.61).
-- **Moves use Motion Magic.** The cruise velocity and acceleration are in the motor's configuration. Keep the cruise velocity close to what the pivot really reaches; too high, and it moves at full speed (the 2026-11-24 test saw about 87 A).
+- **Moves use Motion Magic.** The cruise velocity and acceleration are in the motor's configuration. Keep the cruise velocity close to what the pivot really reaches; too high, and it moves at full speed and draws a lot of current (a pivot has hit about 87 A).
 - **In simulation** the CANcoder's magnet offset is 0 (`pivotCancoderConfig(true)`), so simulated positions start at 0.
 - Use it: `pivot.setTarget(PIVOT_DEPLOYED)`, then `coroutine.waitUntil(pivot::atTarget)` in a command. The motor holds the target until it gets a new one or `stop()`.
 
@@ -245,7 +245,7 @@ new PositionComponent(
 
 - **The gains must match the type.** `VOLTAGE` gains are in volts (kV about 0.12 for a Kraken X60); `TORQUE_CURRENT` gains are in amps. Switching the type means new gains.
 - **`POSITION_*`** goes straight to the target as hard as the gains push. **`MOTION_MAGIC_*`** follows a smooth profile from the MotionMagic configuration (cruise velocity and acceleration). **`MOTION_MAGIC_EXPO_*`** uses `MotionMagicExpo_kV` and `kA` instead. For speeds, **`VELOCITY_*`** asks for the new speed at once; **`MOTION_MAGIC_VELOCITY_*`** ramps to it at `MotionMagicAcceleration` (gentler spin-up for a flywheel or heavy roller).
-- **`TORQUE_CURRENT` needs Phoenix Pro** on the motor (the 2026 code used `VELOCITY_TORQUE_CURRENT` for its rollers and indexer, so those motors should have it; check new motors in Tuner X). Its output is capped by the `TorqueCurrent` peaks in the configuration, so set those.
+- **`TORQUE_CURRENT` needs Phoenix Pro** on the motor (check each motor's license in Tuner X). Its output is capped by the `TorqueCurrent` peaks in the configuration, so set those.
 - Limit checks, refusals, `atTarget()` and followers work the same with every type. The log shows the type (`control`).
 
 ## The whole subsystem
@@ -319,7 +319,7 @@ This is how the intake is connected. A new subsystem needs the same five steps.
    - `intake.stop()` in `disabledInit()`;
    - an `EnergyMeter` for it (`Energy/Intake`).
 3. **`RobotManager.java`:** the robot states that run its commands (`INTAKING` runs `intake.intake()`, `OUTTAKING` runs `intake.outtake()`) and their transitions. Buttons and autos ask for states; they never run subsystem commands directly.
-4. **`PitTestOpMode.java`:** steps that run its commands (stow, deploy and roll in, outtake), so the pit crew can check it.
+4. **`PitTestOpMode.java`:** steps that run its commands (stow, deploy and roll in, outtake), so the pit crew can check it. Each step has a minimum time (long enough for HOTWire's check window), a goal (`intake::isStowed`, ...) and a timeout.
 5. **Tests:** `./gradlew build` runs the whole robot in simulation. `RobotSimTest` holds the intake trigger and checks that the pivot deploys and the roller spins; add checks like these for new behavior.
 
 ## Checking on the robot

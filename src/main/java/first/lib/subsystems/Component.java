@@ -1,13 +1,8 @@
 package first.lib.subsystems;
 
 /**
- * One motor group inside a subsystem: for example an intake has a pivot component and a roller
- * component. (Maya's component pattern, from Base2025 {@code mayas_rewrite}.)
- *
- * <p>Every component offers the same methods, so every subsystem reads the same way. Components own
- * their motors; subsystems don't share components, and components don't share data with each other.
- * Most subsystems use {@link PositionComponent} or {@link VelocityComponent}; a part that neither
- * fits can implement this interface itself.
+ * One motor group inside a subsystem, such as an intake's pivot or roller (Maya's component
+ * pattern). Components own their motors and don't share them.
  */
 public interface Component {
   /** Reads the motors. The subsystem calls this once per loop, before anything uses the values. */

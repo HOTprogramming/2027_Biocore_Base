@@ -3,6 +3,7 @@ package first.robot.mechanisms;
 import static first.robot.constants.IntakeConstants.*;
 
 import com.ctre.phoenix6.Utils;
+import com.ctre.phoenix6.signals.MotorAlignmentValue;
 import first.lib.Logging;
 import first.lib.subsystems.Kraken;
 import first.lib.subsystems.PositionComponent;
@@ -13,20 +14,8 @@ import org.wpilib.command3.Mechanism;
 import org.wpilib.epilogue.Logged;
 
 /**
- * The example subsystem: an intake with a pivot (a {@link PositionComponent}) and a roller (a
- * {@link VelocityComponent}). Copy this file and {@code IntakeConstants} to start a new subsystem.
- *
- * <p>Pattern:
- *
- * <ul>
- *   <li>The subsystem is a v3 {@link Mechanism}: other code uses it only through its commands.
- *   <li>Its components own the motors. The subsystem never touches a motor directly.
- *   <li>{@link #update()} reads every component once per loop (Robot calls it before the scheduler
- *       runs).
- *   <li>Every command is named {@code "Intake.<What>"}, so the log shows what ran.
- *   <li>{@link #idle()} is the safe default: rollers stop, pivot comes in.
- *   <li>Everything in the components is logged (Epilogue), under {@code Robot/intake/...}.
- * </ul>
+ * The example subsystem: a pivot ({@link PositionComponent}) and a three-motor roller ({@link
+ * VelocityComponent}). Copy this file and {@code IntakeConstants} to start a new subsystem.
  */
 @Logged(strategy = Logged.Strategy.OPT_IN)
 public class Intake implements Mechanism {
@@ -50,38 +39,49 @@ public class Intake implements Mechanism {
   @Logged
   private final VelocityComponent roller =
       new VelocityComponent(
-          new Kraken(
-              "Intake/Roller",
-              ROLLER_MOTOR_ID,
-              ROLLER_BUS,
-              rollerConfig(),
-              SimMotor.ifSimulation(ROLLER_SIM_INERTIA, ROLLER_SIM_GEARING)),
-          Kraken.VelocityControl.VELOCITY_VOLTAGE,
-          ROLLER_MAX_RPS,
-          ROLLER_TOLERANCE_RPS);
+              new Kraken(
+                  "Intake/Roller",
+                  ROLLER_MOTOR_ID,
+                  ROLLER_BUS,
+                  rollerConfig(),
+                  SimMotor.ifSimulation(ROLLER_SIM_INERTIA, ROLLER_SIM_GEARING)),
+              Kraken.VelocityControl.VELOCITY_VOLTAGE,
+              ROLLER_MAX_RPS,
+              ROLLER_TOLERANCE_RPS)
+          .follower(
+              new Kraken(
+                  "Intake/Roller2",
+                  ROLLER_2_MOTOR_ID,
+                  ROLLER_BUS,
+                  rollerConfig(),
+                  SimMotor.ifSimulation(ROLLER_SIM_INERTIA, ROLLER_SIM_GEARING)),
+              MotorAlignmentValue.Aligned)
+          .follower(
+              new Kraken(
+                  "Intake/Roller3",
+                  ROLLER_3_MOTOR_ID,
+                  ROLLER_BUS,
+                  rollerConfig(),
+                  SimMotor.ifSimulation(ROLLER_SIM_INERTIA, ROLLER_SIM_GEARING)),
+              MotorAlignmentValue.Opposed);
 
   public Intake() {
     setDefaultCommand(idle());
   }
 
-  /** Reads the motors. Robot calls this every loop, before the scheduler runs. */
   public void update() {
     pivot.update();
     roller.update();
   }
 
-  /** Supply current of every intake motor (amps), for the energy log. */
   public double supplyAmps() {
     return pivot.supplyAmps() + roller.supplyAmps();
   }
 
-  /** Every motor off. Robot calls this when the robot disables, so enabling starts fresh. */
   public void stop() {
     pivot.stop();
     roller.stop();
   }
-
-  // ---------------------------------------------------------------- commands
 
   /**
    * Rollers stop and the pivot comes in (stowed), so the intake is safe whenever nothing else is
@@ -98,7 +98,6 @@ public class Intake implements Mechanism {
         .named("Intake.Idle");
   }
 
-  /** Deploys the pivot, then spins the rollers in once it's out. Runs until interrupted. */
   public Command intake() {
     return run(coroutine -> {
           pivot.setTarget(PIVOT_DEPLOYED);
@@ -109,7 +108,6 @@ public class Intake implements Mechanism {
         .named("Intake.Intake");
   }
 
-  /** Deploys the pivot and runs the rollers out. Runs until interrupted. */
   public Command outtake() {
     return run(coroutine -> {
           pivot.setTarget(PIVOT_DEPLOYED);
@@ -119,7 +117,6 @@ public class Intake implements Mechanism {
         .named("Intake.Outtake");
   }
 
-  /** Stops the rollers and brings the pivot in. Finishes when the pivot is stowed. */
   public Command stow() {
     return run(coroutine -> {
           roller.stop();
@@ -129,18 +126,18 @@ public class Intake implements Mechanism {
         .named("Intake.Stow");
   }
 
-  // ---------------------------------------------------------------- status
-
   public boolean isDeployed() {
     return pivot.isActive() && pivot.getTarget() == PIVOT_DEPLOYED && pivot.atTarget();
   }
 
-  /** True when the pivot is in (stowed). */
   public boolean isStowed() {
     return pivot.isActive() && pivot.getTarget() == PIVOT_STOWED && pivot.atTarget();
   }
 
-  /** Roller speed (rps). */
+  public boolean rollersAtTarget() {
+    return roller.atTarget();
+  }
+
   public double rollerSpeed() {
     return roller.getState();
   }

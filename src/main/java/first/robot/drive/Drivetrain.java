@@ -13,9 +13,10 @@ import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 import first.lib.Logging;
+import first.lib.subsystems.Kraken;
 import first.robot.constants.CompBotTunerConstants;
 import first.robot.constants.Constants;
-import first.robot.constants.DriverConstants;
+import first.robot.constants.ControllerConstants;
 import first.robot.util.Field;
 import java.util.function.DoubleSupplier;
 import org.wpilib.command3.Command;
@@ -30,21 +31,15 @@ import org.wpilib.system.RobotController;
 import org.wpilib.telemetry.Telemetry;
 
 /**
- * The swerve drivetrain: CTRE swerve as a Commands v3 {@link Mechanism}. Other code drives the
- * robot only through the commands here.
- *
- * <p>Each robot has its own Tuner X file in {@code constants/} ({@code CompBotTunerConstants},
- * ...). {@link #create()} picks the one for {@link Constants#ROBOT}.
- *
- * <p>Its default command stops the drivetrain. Each opmode sets its own default (teleop: the
- * driver's sticks), which v3 puts back when the opmode ends.
+ * The swerve drivetrain (CTRE swerve as a v3 {@link Mechanism}). {@link #create()} picks the
+ * robot's Tuner X file by {@link Constants#ROBOT}. Each opmode sets its own default command.
  */
 public class Drivetrain extends SwerveDrivetrain<TalonFX, TalonFX, CANcoder> implements Mechanism {
-  private static final double SIM_LOOP_PERIOD = 0.004; // seconds
+  private static final double SIM_LOOP_PERIOD = 0.004;
 
-  private final double maxSpeed; // meters per second at 12 volts, from the Tuner X file
+  private final double maxSpeed;
   private final double maxRotation =
-      RotationsPerSecond.of(DriverConstants.MAX_ROTATION_RPS).in(RadiansPerSecond);
+      RotationsPerSecond.of(ControllerConstants.MAX_ROTATION_RPS).in(RadiansPerSecond);
 
   private final SwerveRequest.FieldCentric fieldCentric;
   private final SwerveRequest.RobotCentric robotCentric =
@@ -52,12 +47,10 @@ public class Drivetrain extends SwerveDrivetrain<TalonFX, TalonFX, CANcoder> imp
   private final SwerveRequest.SwerveDriveBrake brake = new SwerveRequest.SwerveDriveBrake();
   private final SwerveRequest.Idle idleRequest = new SwerveRequest.Idle();
 
-  /** Supply current of each module's drive and steer motors, for brownout analysis. */
   private final BaseStatusSignal[] driveCurrents;
 
   private final BaseStatusSignal[] steerCurrents;
 
-  /** All drive and steer supply current from the last {@link #update()} (amps). */
   private double supplyAmps;
 
   private double driveAmps;
@@ -95,8 +88,8 @@ public class Drivetrain extends SwerveDrivetrain<TalonFX, TalonFX, CANcoder> imp
     maxSpeed = modules[0].SpeedAt12Volts;
     fieldCentric =
         new SwerveRequest.FieldCentric()
-            .withDeadband(maxSpeed * DriverConstants.DEADBAND)
-            .withRotationalDeadband(maxRotation * DriverConstants.DEADBAND)
+            .withDeadband(maxSpeed * ControllerConstants.DEADBAND)
+            .withRotationalDeadband(maxRotation * ControllerConstants.DEADBAND)
             .withDriveRequestType(DriveRequestType.OpenLoopVoltage);
     driveCurrents = new BaseStatusSignal[modules.length];
     steerCurrents = new BaseStatusSignal[modules.length];
@@ -104,6 +97,13 @@ public class Drivetrain extends SwerveDrivetrain<TalonFX, TalonFX, CANcoder> imp
       driveCurrents[i] = getModule(i).getDriveMotor().getSupplyCurrent();
       steerCurrents[i] = getModule(i).getSteerMotor().getSupplyCurrent();
     }
+    for (int i = 0; i < modules.length; i++) {
+      Kraken.ALERTS
+          .withAlertable(getModule(i).getDriveMotor())
+          .withAlertable(getModule(i).getSteerMotor())
+          .withAlertable(getModule(i).getEncoder());
+    }
+    Kraken.ALERTS.withAlertable(getPigeon2());
     BaseStatusSignal.setUpdateFrequencyForAll(50, driveCurrents);
     BaseStatusSignal.setUpdateFrequencyForAll(50, steerCurrents);
     if (Utils.isSimulation()) {
@@ -112,10 +112,8 @@ public class Drivetrain extends SwerveDrivetrain<TalonFX, TalonFX, CANcoder> imp
     setDefaultCommand(idle());
   }
 
-  /** Called every loop by Robot, before the scheduler runs. */
   public void update() {
     if (RobotState.isDisabled()) {
-      // Driver-relative "forward" points away from our alliance wall.
       setOperatorForwardDirection(Field.driverForward());
     }
     var state = getState();
@@ -136,7 +134,6 @@ public class Drivetrain extends SwerveDrivetrain<TalonFX, TalonFX, CANcoder> imp
     Telemetry.log("Drive/TotalCurrent", supplyAmps);
   }
 
-  /** All drive and steer supply current (amps), for the energy log. */
   public double supplyAmps() {
     return supplyAmps;
   }
@@ -159,7 +156,6 @@ public class Drivetrain extends SwerveDrivetrain<TalonFX, TalonFX, CANcoder> imp
     return getState().Pose;
   }
 
-  /** Stops driving (lowest priority, so any other drive command takes over). */
   @Override
   public Command idle() {
     return runRepeatedly(() -> setControl(idleRequest))
@@ -172,9 +168,9 @@ public class Drivetrain extends SwerveDrivetrain<TalonFX, TalonFX, CANcoder> imp
    * Inputs are -1 to 1: squared for finer control near center, then rate limited.
    */
   public Command driverControl(DoubleSupplier forward, DoubleSupplier left, DoubleSupplier turn) {
-    SlewRateLimiter forwardLimiter = new SlewRateLimiter(DriverConstants.TRANSLATION_SLEW);
-    SlewRateLimiter leftLimiter = new SlewRateLimiter(DriverConstants.TRANSLATION_SLEW);
-    SlewRateLimiter turnLimiter = new SlewRateLimiter(DriverConstants.ROTATION_SLEW);
+    SlewRateLimiter forwardLimiter = new SlewRateLimiter(ControllerConstants.TRANSLATION_SLEW);
+    SlewRateLimiter leftLimiter = new SlewRateLimiter(ControllerConstants.TRANSLATION_SLEW);
+    SlewRateLimiter turnLimiter = new SlewRateLimiter(ControllerConstants.ROTATION_SLEW);
     return runRepeatedly(
             () ->
                 setControl(
@@ -204,12 +200,10 @@ public class Drivetrain extends SwerveDrivetrain<TalonFX, TalonFX, CANcoder> imp
         .named("Drivetrain.RobotRelative");
   }
 
-  /** Points the wheels in an X so the robot is hard to push, until interrupted. */
   public Command xLock() {
     return runRepeatedly(() -> setControl(brake)).named("Drivetrain.XLock");
   }
 
-  /** Makes the robot's current heading "forward" for driver-relative driving. */
   public Command resetHeading() {
     return run(coroutine -> seedFieldCentric()).named("Drivetrain.ResetHeading");
   }
@@ -238,5 +232,9 @@ public class Drivetrain extends SwerveDrivetrain<TalonFX, TalonFX, CANcoder> imp
               updateSimState(dt, RobotController.getBatteryVoltage());
             });
     simNotifier.startPeriodic(SIM_LOOP_PERIOD);
+  }
+
+  public String canBusName() {
+    return getModule(0).getDriveMotor().getNetwork().getName();
   }
 }

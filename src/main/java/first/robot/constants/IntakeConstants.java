@@ -16,7 +16,7 @@ import com.ctre.phoenix6.signals.SensorDirectionValue;
 
 /**
  * Everything about the intake that someone might change at a competition. Values are from the 2026
- * Rebuilt intake (its extend motor is the pivot here, and one of its rollers is the roller).
+ * Rebuilt intake (its extend motor is the pivot here, and its three roller motors are the roller).
  *
  * <p>Label units on every value. Current limits are set for every control mode, whatever the
  * intended control.
@@ -32,8 +32,25 @@ public final class IntakeConstants {
   /** Pivot CANcoder magnet offset (rotations). */
   public static final double PIVOT_CANCODER_OFFSET = -0.046211;
 
+  /**
+   * The three roller motors are all on the Systemcore's own CAN port (followers need the same bus).
+   */
   public static final String ROLLER_BUS = Constants.SYSTEMCORE_CAN;
+
+  /** Roller leader: runs the speed loop. */
   public static final int ROLLER_MOTOR_ID = 17;
+
+  /**
+   * Roller follower that turns the same way as the leader (2026: Clockwise_Positive, like the
+   * leader), so it follows {@code Aligned}.
+   */
+  public static final int ROLLER_2_MOTOR_ID = 12;
+
+  /**
+   * Roller follower that turns the other way (2026: CounterClockwise_Positive, opposite to the
+   * leader), so it follows {@code Opposed}.
+   */
+  public static final int ROLLER_3_MOTOR_ID = 20;
 
   // ---------------------------------------------------------------- pivot positions (rotations)
   /** Smaller is further out. */
@@ -125,6 +142,6 @@ public final class IntakeConstants {
                 .withInverted(InvertedValue.Clockwise_Positive)
                 .withNeutralMode(NeutralModeValue.Coast))
         // Velocity gains (volts per rps); kV 0.12 is about right for a Kraken X60
-        .withSlot0(new Slot0Configs().withKP(0.1).withKI(0).withKD(0).withKS(0.1).withKV(0.12));
+        .withSlot0(new Slot0Configs().withKP(0.1).withKI(0).withKD(0).withKS(0.1).withKV(0.10));
   }
 }
