@@ -125,17 +125,10 @@ class RobotSimTest {
       enable();
       assertEquals(State.IDLE, robot.manager.state());
 
-      // Every motor's faults are on dashboards all the time (HOTWire reads HOT/Motors/...).
-      assertTrue(
-          live.getEntry("Motors/Intake/Pivot/Connected").getBoolean(false), "pivot connected");
-      String[] pivotFaults =
-          live.getEntry("Motors/Intake/Pivot/Faults").getStringArray(new String[] {"?"});
-      assertEquals(0, pivotFaults.length, "pivot faults: " + String.join(", ", pivotFaults));
-      for (String m :
-          new String[] {"Intake/Roller2", "Shooter/Flywheel", "Drive/FrontLeft/Steer"}) {
-        assertTrue(live.containsKey("Motors/" + m + "/Faults"), m + " faults published");
+      // CAN bus health, for every bus.
+      for (String bus : new String[] {"RF", "DT"}) {
+        assertTrue(live.containsKey("CAN/" + bus + "/UtilizationPct"), bus + " bus status");
       }
-      assertTrue(live.containsKey("Motors/Drive/BackRight/CANcoder/Faults"), "CANcoders too");
       // Field-relative: "forward" is away from our alliance wall.
       Translation2d start = position();
       driver.setLeftY(-1.0);

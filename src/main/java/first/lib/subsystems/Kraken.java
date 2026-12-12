@@ -4,6 +4,7 @@ import com.ctre.phoenix6.BaseStatusSignal;
 import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.StatusCode;
 import com.ctre.phoenix6.StatusSignal;
+import com.ctre.phoenix6.alerts.AlertableCollection;
 import com.ctre.phoenix6.configs.CANcoderConfiguration;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.controls.ControlRequest;
@@ -35,7 +36,7 @@ import org.wpilib.util.Alert;
 /**
  * One Kraken (TalonFX), optionally with a CANcoder. Components use it; nothing else should. It
  * applies its configuration (with retries and an alert on failure), reads the motor once per loop,
- * sends commands only when they change, and watches its faults ({@link DeviceFaults}).
+ * sends commands only when they change, and adds itself to CTRE's fault alerts ({@link #ALERTS}).
  */
 @Logged(strategy = Logged.Strategy.OPT_IN)
 public final class Kraken {
@@ -100,8 +101,13 @@ public final class Kraken {
   private final NeutralOut neutralRequest = new NeutralOut();
 
   private final Alert configAlert;
-  private final DeviceFaults faults;
-  private final DeviceFaults cancoderFaults;
+
+  /**
+   * CTRE's own fault alerts for every motor and CANcoder: each device adds its alerts here, and
+   * Robot calls {@code report()} every loop. They show on the driver station and under {@code
+   * /Netcomm/Alerts/CTRE/} on the Systemcore's NT server (port 6810).
+   */
+  public static final AlertableCollection ALERTS = new AlertableCollection("CTRE");
 
   @Logged public double position;
 
@@ -146,8 +152,10 @@ public final class Kraken {
     } else {
       cancoder = null;
     }
-    faults = new DeviceFaults(name, talon);
-    cancoderFaults = cancoder != null ? new DeviceFaults(name + "/CANcoder", cancoder) : null;
+    ALERTS.withAlertable(talon);
+    if (cancoder != null) {
+      ALERTS.withAlertable(cancoder);
+    }
     this.sim = sim;
     if (sim != null) {
       sim.attach(talon, cancoder);
@@ -176,14 +184,6 @@ public final class Kraken {
     velocity = velocitySignal.getValueAsDouble();
     statorAmps = statorSignal.getValueAsDouble();
     supplyAmps = supplySignal.getValueAsDouble();
-    faults.update();
-    if (cancoderFaults != null) {
-      cancoderFaults.update();
-    }
-  }
-
-  public String[] faults() {
-    return faults.faults();
   }
 
   public boolean isConfigured() {

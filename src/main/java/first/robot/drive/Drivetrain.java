@@ -13,7 +13,7 @@ import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 import first.lib.Logging;
-import first.lib.subsystems.DeviceFaults;
+import first.lib.subsystems.Kraken;
 import first.robot.constants.CompBotTunerConstants;
 import first.robot.constants.Constants;
 import first.robot.constants.ControllerConstants;
@@ -50,10 +50,6 @@ public class Drivetrain extends SwerveDrivetrain<TalonFX, TalonFX, CANcoder> imp
   private final BaseStatusSignal[] driveCurrents;
 
   private final BaseStatusSignal[] steerCurrents;
-
-  private static final String[] MODULE_NAMES = {"FrontLeft", "FrontRight", "BackLeft", "BackRight"};
-
-  private final DeviceFaults[] deviceFaults;
 
   private double supplyAmps;
 
@@ -101,13 +97,13 @@ public class Drivetrain extends SwerveDrivetrain<TalonFX, TalonFX, CANcoder> imp
       driveCurrents[i] = getModule(i).getDriveMotor().getSupplyCurrent();
       steerCurrents[i] = getModule(i).getSteerMotor().getSupplyCurrent();
     }
-    deviceFaults = new DeviceFaults[modules.length * 3];
     for (int i = 0; i < modules.length; i++) {
-      String m = "Drive/" + (i < MODULE_NAMES.length ? MODULE_NAMES[i] : "Module" + i);
-      deviceFaults[3 * i] = new DeviceFaults(m + "/Drive", getModule(i).getDriveMotor());
-      deviceFaults[3 * i + 1] = new DeviceFaults(m + "/Steer", getModule(i).getSteerMotor());
-      deviceFaults[3 * i + 2] = new DeviceFaults(m + "/CANcoder", getModule(i).getEncoder());
+      Kraken.ALERTS
+          .withAlertable(getModule(i).getDriveMotor())
+          .withAlertable(getModule(i).getSteerMotor())
+          .withAlertable(getModule(i).getEncoder());
     }
+    Kraken.ALERTS.withAlertable(getPigeon2());
     BaseStatusSignal.setUpdateFrequencyForAll(50, driveCurrents);
     BaseStatusSignal.setUpdateFrequencyForAll(50, steerCurrents);
     if (Utils.isSimulation()) {
@@ -136,9 +132,6 @@ public class Drivetrain extends SwerveDrivetrain<TalonFX, TalonFX, CANcoder> imp
     Telemetry.log("Drive/SteerCurrent", steerAmps);
     supplyAmps = driveAmps + steerAmps;
     Telemetry.log("Drive/TotalCurrent", supplyAmps);
-    for (DeviceFaults f : deviceFaults) {
-      f.update();
-    }
   }
 
   public double supplyAmps() {
@@ -239,5 +232,9 @@ public class Drivetrain extends SwerveDrivetrain<TalonFX, TalonFX, CANcoder> imp
               updateSimState(dt, RobotController.getBatteryVoltage());
             });
     simNotifier.startPeriodic(SIM_LOOP_PERIOD);
+  }
+
+  public String canBusName() {
+    return getModule(0).getDriveMotor().getNetwork().getName();
   }
 }

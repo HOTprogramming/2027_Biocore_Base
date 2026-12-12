@@ -1,7 +1,10 @@
 package first.robot;
 
+import first.lib.CanBusStatus;
 import first.lib.EnergyMeter;
 import first.lib.Logging;
+import first.lib.subsystems.Kraken;
+import first.robot.constants.Constants;
 import first.robot.constants.ControllerConstants;
 import first.robot.drive.Drivetrain;
 import first.robot.mechanisms.Intake;
@@ -38,6 +41,7 @@ public class Robot extends OpModeRobot {
   private final EnergyMeter intakeEnergy = new EnergyMeter("Intake");
   private final EnergyMeter shooterEnergy = new EnergyMeter("Shooter");
   private final EnergyMeter totalEnergy = new EnergyMeter("Total");
+  private final CanBusStatus canBuses;
 
   @Logged private final Scheduler scheduler = Scheduler.getDefault();
 
@@ -58,6 +62,7 @@ public class Robot extends OpModeRobot {
     intake = new Intake();
     shooter = new Shooter();
     manager = new RobotManager(intake);
+    canBuses = new CanBusStatus(Constants.CAN_BUS, drivetrain.canBusName());
   }
 
   @Override
@@ -77,6 +82,8 @@ public class Robot extends OpModeRobot {
     intakeEnergy.update(intake.supplyAmps());
     shooterEnergy.update(shooter.supplyAmps());
     totalEnergy.update(drivetrain.supplyAmps() + intake.supplyAmps() + shooter.supplyAmps());
+    Kraken.ALERTS.report();
+    canBuses.update();
     Epilogue.update(this);
   }
 
