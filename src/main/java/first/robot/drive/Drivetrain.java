@@ -13,6 +13,7 @@ import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 import first.lib.Logging;
+import first.lib.subsystems.DeviceFaults;
 import first.robot.constants.CompBotTunerConstants;
 import first.robot.constants.Constants;
 import first.robot.constants.ControllerConstants;
@@ -49,6 +50,12 @@ public class Drivetrain extends SwerveDrivetrain<TalonFX, TalonFX, CANcoder> imp
   private final BaseStatusSignal[] driveCurrents;
 
   private final BaseStatusSignal[] steerCurrents;
+
+  /** Module names, in the order {@link #create()} passes the modules. */
+  private static final String[] MODULE_NAMES = {"FrontLeft", "FrontRight", "BackLeft", "BackRight"};
+
+  /** Every drive motor, steer motor and CANcoder: faults on dashboards ({@link DeviceFaults}). */
+  private final DeviceFaults[] deviceFaults;
 
   private double supplyAmps;
 
@@ -96,6 +103,13 @@ public class Drivetrain extends SwerveDrivetrain<TalonFX, TalonFX, CANcoder> imp
       driveCurrents[i] = getModule(i).getDriveMotor().getSupplyCurrent();
       steerCurrents[i] = getModule(i).getSteerMotor().getSupplyCurrent();
     }
+    deviceFaults = new DeviceFaults[modules.length * 3];
+    for (int i = 0; i < modules.length; i++) {
+      String m = "Drive/" + (i < MODULE_NAMES.length ? MODULE_NAMES[i] : "Module" + i);
+      deviceFaults[3 * i] = new DeviceFaults(m + "/Drive", getModule(i).getDriveMotor());
+      deviceFaults[3 * i + 1] = new DeviceFaults(m + "/Steer", getModule(i).getSteerMotor());
+      deviceFaults[3 * i + 2] = new DeviceFaults(m + "/CANcoder", getModule(i).getEncoder());
+    }
     BaseStatusSignal.setUpdateFrequencyForAll(50, driveCurrents);
     BaseStatusSignal.setUpdateFrequencyForAll(50, steerCurrents);
     if (Utils.isSimulation()) {
@@ -124,6 +138,9 @@ public class Drivetrain extends SwerveDrivetrain<TalonFX, TalonFX, CANcoder> imp
     Telemetry.log("Drive/SteerCurrent", steerAmps);
     supplyAmps = driveAmps + steerAmps;
     Telemetry.log("Drive/TotalCurrent", supplyAmps);
+    for (DeviceFaults f : deviceFaults) {
+      f.update();
+    }
   }
 
   public double supplyAmps() {

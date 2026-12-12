@@ -45,6 +45,8 @@ import org.wpilib.util.Alert;
  *   <li>Commands are sent only when they change, which keeps CAN traffic down. Phoenix still
  *       repeats the last request on its own as a keepalive.
  *   <li>In simulation, an optional {@link SimMotor} moves the motor.
+ *   <li>Its faults (and its CANcoder's) are on dashboards all the time, with a driver station alert
+ *       for an active fault ({@link DeviceFaults}, under {@code HOT/Motors/<name>/}).
  * </ul>
  */
 @Logged(strategy = Logged.Strategy.OPT_IN)
@@ -116,6 +118,8 @@ public final class Kraken {
   private final NeutralOut neutralRequest = new NeutralOut();
 
   private final Alert configAlert;
+  private final DeviceFaults faults;
+  private final DeviceFaults cancoderFaults;
 
   /** Readings from the latest {@link #refresh()}, in mechanism units (after the sensor ratio). */
   @Logged public double position;
@@ -165,6 +169,8 @@ public final class Kraken {
     } else {
       cancoder = null;
     }
+    faults = new DeviceFaults(name, talon);
+    cancoderFaults = cancoder != null ? new DeviceFaults(name + "/CANcoder", cancoder) : null;
     this.sim = sim;
     if (sim != null) {
       sim.attach(talon, cancoder);
@@ -197,6 +203,17 @@ public final class Kraken {
     velocity = velocitySignal.getValueAsDouble();
     statorAmps = statorSignal.getValueAsDouble();
     supplyAmps = supplySignal.getValueAsDouble();
+    faults.update();
+    if (cancoderFaults != null) {
+      cancoderFaults.update();
+    }
+  }
+
+  /**
+   * The motor's active faults at the last read (CTRE's names, e.g. "RotorFault1"; empty = none).
+   */
+  public String[] faults() {
+    return faults.faults();
   }
 
   /** True if every configuration applied. If not, current limits, gains and limits are unknown. */

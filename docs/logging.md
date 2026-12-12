@@ -67,6 +67,8 @@ Logging.live("Robot/BatteryVolts", RobotController.getBatteryVoltage());
 
 **Readings live only in the pit test.** Motor readings normally stay in the file: at events the field limits the robot's network traffic. The Pit Test opmode is the exception: each loop it calls `intake.showLive("Pit/Intake")` and `drivetrain.showLive("Pit/Drive")`, which send a few readings with `Logging.live`, so HOTWire can watch and grade the pit test live. They stop when the opmode ends. Give a new subsystem a `showLive` method and call it from the pit test.
 
+**Motor faults are live all the time.** Every motor and CANcoder (each `Kraken`, its CANcoder, and every swerve drive motor, steer motor and CANcoder) has a `DeviceFaults` that reads its faults 4 times a second and publishes them under `HOT/Motors/<name>/`: `Faults` and `StickyFaults` (string arrays of CTRE's fault names, as in Tuner X, e.g. `["RotorFault1"]`; empty = none; current limits and soft/hard limits that are working aren't faults and are left out) and `Connected`. NetworkTables only sends a value when it changes, so this costs almost nothing, even on the field. An active fault or a device that drops off CAN also raises a driver station alert ("Shooter/Flywheel2: RotorFault1"). HOTWire shows them in its header and grades them in its pit test ("Motor faults" row), and finds every device under `HOT/Motors/` by itself: a new `Kraken` needs no extra code. Don't call `optimizeBusUtilization` on these devices, or the fault signals stop.
+
 ### Which one?
 
 | You want to log... | Use |
@@ -98,6 +100,7 @@ Logging.live("Robot/BatteryVolts", RobotController.getBatteryVoltage());
 | `Robot/scheduler` | which commands are running (see [Known problems](#known-problems)) |
 | `NT:/HOT/...` | every dashboard value |
 | `NT:/HOT/Build/Version` | which code is running: git branch, commit, "(uncommitted changes)" if any, and build date. Made by the gversion plugin in `build.gradle` (`BuildConstants.java`, made fresh every build and ignored by git) |
+| `NT:/HOT/Motors/<name>/Faults`, `StickyFaults`, `Connected` | Every motor and CANcoder, all the time (`DeviceFaults`): active and sticky faults by CTRE's names, and whether it answers on CAN. Names: the `Kraken`'s name (`Intake/Pivot`, `Shooter/Flywheel2`), `<name>/CANcoder`, and `Drive/<FrontLeft…BackRight>/{Drive, Steer, CANcoder}` |
 | `NT:/HOT/Pit/Step`, `Steps`, `StepIndex`, `StepCount`, `State`, `Held`, `NT:/HOT/Pit/Intake/...`, `NT:/HOT/Pit/Drive/...` | Pit Test only: the current step, the step list, the test's state (idle, running, paused, step done, timed out, finished, aborted) and whether both triggers are held (for HOTWire's Pit Test tab), and intake and drive readings (pivot target, position, at-target, amps; roller target, velocity, amps; drive speed, turn rate, amps) |
 | `/DriverStation/...`, joysticks | mode, enabled, alliance, match time, every stick and button |
 
