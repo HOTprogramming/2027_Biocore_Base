@@ -4,6 +4,7 @@ import first.lib.Logging;
 import first.robot.Robot;
 import first.robot.drive.Drivetrain;
 import first.robot.mechanisms.Intake;
+import first.robot.mechanisms.Shooter;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
@@ -31,16 +32,16 @@ import org.wpilib.system.Timer;
  * </ul>
  *
  * <p>For HOTWire's Pit Test tab (it only reads these), under {@code HOT/Pit/}: {@code Steps} (every
- * step: "1/6 Intake stow", ...), {@code Step} (the current one, same text), {@code StepIndex}
+ * step: "1/7 Intake stow", ...), {@code Step} (the current one, same text), {@code StepIndex}
  * (1-based, 0 before the first step), {@code StepCount}, {@code State} ({@link #IDLE}, {@link
  * #RUNNING}, {@link #PAUSED}, {@link #STEP_DONE}, {@link #TIMED_OUT}, {@link #FINISHED}, {@link
  * #ABORTED}) and {@code Held} (the dead-man). HOTWire's checks find each step by its "k/N" prefix,
  * so if you add or reorder steps, renumber {@code start_step} in HOTWire's checks file.
  *
- * <p>While the pit test runs, the intake and drive readings are on dashboards too ({@code
- * HOT/Pit/Intake/...}, {@code HOT/Pit/Drive/...}) so HOTWire can grade them live. Add a subsystem's
- * steps to {@link #steps} and its {@code showLive} call to {@link #periodic} when you add the
- * subsystem. Between steps, the intake's default command stows it.
+ * <p>While the pit test runs, the intake, drive and shooter readings are on dashboards too ({@code
+ * HOT/Pit/Intake/...}, {@code HOT/Pit/Drive/...}, {@code HOT/Pit/Shooter/...}) so HOTWire can grade
+ * them live. Add a subsystem's steps to {@link #steps} and its {@code showLive} call to {@link
+ * #periodic} when you add the subsystem. Between steps, the intake's default command stows it.
  */
 @Utility(name = "Pit Test")
 public class PitTestOpMode implements OpMode {
@@ -73,6 +74,7 @@ public class PitTestOpMode implements OpMode {
 
   private final Intake intake;
   private final Drivetrain drive;
+  private final Shooter shooter;
   private final List<Step> steps;
   private final String[] names;
   private final Trigger leftTrigger;
@@ -86,6 +88,7 @@ public class PitTestOpMode implements OpMode {
   public PitTestOpMode(Robot robot) {
     intake = robot.intake;
     drive = robot.drivetrain;
+    shooter = robot.shooter;
     steps =
         List.of(
             new Step("Intake stow", intake::stow, 2.0, intake::isStowed, 4.0),
@@ -114,7 +117,8 @@ public class PitTestOpMode implements OpMode {
                 () -> true,
                 2.0),
             new Step(
-                "Turn slowly", () -> drive.driveRobotRelative(0, 0, 0.5), 2.0, () -> true, 3.0));
+                "Turn slowly", () -> drive.driveRobotRelative(0, 0, 0.5), 2.0, () -> true, 3.0),
+            new Step("Shooter spin up", shooter::spinUp, 3.0, shooter::atSpeed, 5.0));
     names = new String[steps.size()];
     for (int i = 0; i < steps.size(); i++) {
       names[i] = label(i);
@@ -178,6 +182,7 @@ public class PitTestOpMode implements OpMode {
     // grade them live. In matches they stay in the log file only.
     intake.showLive("Pit/Intake");
     drive.showLive("Pit/Drive");
+    shooter.showLive("Pit/Shooter");
   }
 
   /** Disabled (or another opmode picked) while enabled. */

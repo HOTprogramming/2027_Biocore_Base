@@ -216,15 +216,15 @@ class RobotSimTest {
       assertEquals("idle", pitState());
       assertEquals("", pitStep());
       String[] steps = live.getEntry("Pit/Steps").getStringArray(new String[0]);
-      assertEquals(6, steps.length);
-      assertEquals("1/6 Intake stow", steps[0]);
-      assertEquals(6, live.getEntry("Pit/StepCount").getInteger(0));
+      assertEquals(7, steps.length);
+      assertEquals("1/7 Intake stow", steps[0]);
+      assertEquals(7, live.getEntry("Pit/StepCount").getInteger(0));
       holdTriggers(true);
       assertEquals("running", pitState());
-      assertEquals("1/6 Intake stow", pitStep());
+      assertEquals("1/7 Intake stow", pitStep());
       assertTrue(live.getEntry("Pit/Held").getBoolean(false), "dead-man held");
       // Step 1 runs at least 2 s, then step 2 starts by itself.
-      assertTrue(waitFor(() -> pitStep().startsWith("2/6 Intake deploy"), 5.0), pitStep());
+      assertTrue(waitFor(() -> pitStep().startsWith("2/7 Intake deploy"), 5.0), pitStep());
       assertEquals(2, live.getEntry("Pit/StepIndex").getInteger(0));
       // Pit test only: readings on dashboards too.
       hold(1.5);
@@ -233,14 +233,18 @@ class RobotSimTest {
       // Let go: the step stops and the test pauses; hold again: that step starts over.
       holdTriggers(false);
       assertEquals("paused", pitState());
-      assertTrue(pitStep().startsWith("2/6"), pitStep());
+      assertTrue(pitStep().startsWith("2/7"), pitStep());
       assertFalse(live.getEntry("Pit/Held").getBoolean(true), "dead-man let go");
       holdTriggers(true);
       assertEquals("running", pitState());
-      assertTrue(pitStep().startsWith("2/6"), "the same step again: " + pitStep());
+      assertTrue(pitStep().startsWith("2/7"), "the same step again: " + pitStep());
       // Keep holding: the rest of the steps run, then the test is finished.
-      assertTrue(waitFor(() -> pitState().equals("finished"), 25.0), pitState() + " " + pitStep());
-      assertTrue(pitStep().startsWith("6/6 Turn"), pitStep());
+      assertTrue(waitFor(() -> pitStep().startsWith("7/7 Shooter"), 20.0), pitStep());
+      // Each flywheel motor's own speed is live, so HOTWire can spot one that doesn't run.
+      assertTrue(
+          waitFor(() -> live.getEntry("Pit/Shooter/Motor3Velocity").getDouble(0) > 40, 5.0),
+          "third flywheel motor live");
+      assertTrue(waitFor(() -> pitState().equals("finished"), 10.0), pitState() + " " + pitStep());
       holdTriggers(false);
       DriverStationSim.setEnabled(false);
       hold(0.5);

@@ -8,7 +8,7 @@ which shows on the driver station and under `/Netcomm/Alerts/CTRE/` on port 6810
 
 - [ ] HOTWire: read motor faults from `/Netcomm/Alerts/CTRE/` (port 6810) instead of `HOT/Motors/`.
 - [ ] Clear old sticky faults in Tuner X, so only new ones show as alerts.
-- [ ] Motor 9 (Shooter "Left Top", left out of `ShooterConstants`): active RotorFault1, never enables.
+- [ ] Motor 9 (Shooter "Left Top", now `Shooter/Flywheel3`, a follower): had an active RotorFault1 and never enabled. Watch its alerts.
       Steer motors 5 and 7 raised RotorFault1 for ~5 s at a time on 2026-12-12 (stayed enabled).
 
 ## Pit test: hold-to-run with a dead-man, status for HOTWire (2026-12-05; done in code and simulation, try it on the robot)

@@ -18,14 +18,18 @@ public final class ShooterConstants {
   // ---------------------------------------------------------------- CAN
   public static final String FLYWHEEL_BUS = Constants.CAN_BUS;
 
-  /**
-   * Flywheel leader (2026: left bottom). Motor 9 (2026: left top) is left out for now: it has an
-   * active RotorFault1 and never enables.
-   */
+  /** Flywheel leader (2026: left bottom). */
   public static final int FLYWHEEL_MOTOR_ID = 10;
 
   /** Follower (2026: right top). Same invert as the leader in 2026: Aligned. */
   public static final int FLYWHEEL_2_MOTOR_ID = 11;
+
+  /**
+   * Follower (2026: left top), Aligned. It had an active RotorFault1 and never enabled
+   * (2026-12-11), so it follows, not leads: if it fails again, the other two still run and CTRE's
+   * alerts show it.
+   */
+  public static final int FLYWHEEL_3_MOTOR_ID = 9;
 
   // ---------------------------------------------------------------- speeds (rps)
   public static final double FLYWHEEL_SHOOT_RPS = 48.0;
