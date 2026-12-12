@@ -16,6 +16,7 @@ import org.wpilib.opmode.Teleop;
  *   <li>left stick: drive; right stick X: turn
  *   <li>left trigger (hold): intake
  *   <li>left bumper (hold): outtake
+ *   <li>right trigger (hold): spin up the shooter
  *   <li>X / face left (hold): lock the wheels in an X
  *   <li>start: make the current heading "forward"
  * </ul>
@@ -38,5 +39,8 @@ public class TeleopOpMode implements OpMode {
     // Robot states: held buttons ask the robot manager for them.
     driver.leftTrigger().whileTrue(robot.manager.request(State.INTAKING));
     driver.leftBumper().whileTrue(robot.manager.request(State.OUTTAKING));
+
+    // The robot manager doesn't use the shooter, so the button runs its command directly.
+    driver.rightTrigger().whileTrue(robot.shooter.spinUp());
   }
 }

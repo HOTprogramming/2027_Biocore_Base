@@ -51,7 +51,7 @@ coroutine.fork(robot.manager.request(State.INTAKING));
 coroutine.await(robot.drivetrain.driveRobotRelative(1.0, 0, 0).withTimeout(Seconds.of(2)));
 ```
 
-The drivetrain is the exception: opmodes drive it directly (default command, `xLock()`, the auto's drive), because driving isn't coordinated with other subsystems yet.
+The drivetrain and the shooter are the exceptions: opmodes use them directly (the drive's default command, `xLock()`, the auto's drive; teleop's right trigger runs `shooter.spinUp()`), because no state uses them yet. Once a state uses one (for example a SHOOTING state), its buttons must ask for that state instead.
 
 ## How the state machine works
 

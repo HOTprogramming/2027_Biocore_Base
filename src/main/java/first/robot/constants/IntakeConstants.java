@@ -142,6 +142,6 @@ public final class IntakeConstants {
                 .withInverted(InvertedValue.Clockwise_Positive)
                 .withNeutralMode(NeutralModeValue.Coast))
         // Velocity gains (volts per rps); kV 0.12 is about right for a Kraken X60
-        .withSlot0(new Slot0Configs().withKP(0.1).withKI(0).withKD(0).withKS(0.1).withKV(0.12));
+        .withSlot0(new Slot0Configs().withKP(0.1).withKI(0).withKD(0).withKS(0.1).withKV(0.10));
   }
 }

@@ -94,7 +94,7 @@ Logging.live("Robot/BatteryVolts", RobotController.getBatteryVoltage());
 | `Drive/OdometryPeriod`, `Drive/FailedDaqs` | CAN health: odometry should be steady at about 4 ms (250 Hz); failed reads should stay at 0 |
 | `Vision/<camera>/...` | `Pose`, `TagCount`, `AverageDistance`, `Ambiguity`, `LatencySeconds`, `Accepted`, `Rejected` (the reason) |
 | `RobotManager/Wanted`, `NT:/HOT/RobotManager/State` | requested states, and the state the robot is in |
-| `Energy/Drive`, `Energy/Intake`, `Energy/Total` | battery used since robot code started (amp-hours; a battery holds about 18 Ah) |
+| `Energy/Drive`, `Energy/Intake`, `Energy/Shooter`, `Energy/Total` | battery used since robot code started (amp-hours; a battery holds about 18 Ah) |
 | `Robot/scheduler` | which commands are running (see [Known problems](#known-problems)) |
 | `NT:/HOT/...` | every dashboard value |
 | `NT:/HOT/Build/Version` | which code is running: git branch, commit, "(uncommitted changes)" if any, and build date. Made by the gversion plugin in `build.gradle` (`BuildConstants.java`, made fresh every build and ignored by git) |

@@ -5,6 +5,7 @@ import first.lib.Logging;
 import first.robot.constants.ControllerConstants;
 import first.robot.drive.Drivetrain;
 import first.robot.mechanisms.Intake;
+import first.robot.mechanisms.Shooter;
 import first.robot.vision.Vision;
 import org.wpilib.command3.Scheduler;
 import org.wpilib.command3.button.CommandGamepad;
@@ -30,10 +31,12 @@ public class Robot extends OpModeRobot {
   public final Drivetrain drivetrain;
   public final Vision vision;
   @Logged public final Intake intake;
+  @Logged public final Shooter shooter;
   public final RobotManager manager;
 
   private final EnergyMeter driveEnergy = new EnergyMeter("Drive");
   private final EnergyMeter intakeEnergy = new EnergyMeter("Intake");
+  private final EnergyMeter shooterEnergy = new EnergyMeter("Shooter");
   private final EnergyMeter totalEnergy = new EnergyMeter("Total");
 
   @Logged private final Scheduler scheduler = Scheduler.getDefault();
@@ -53,6 +56,7 @@ public class Robot extends OpModeRobot {
     drivetrain = Drivetrain.create();
     vision = new Vision(drivetrain);
     intake = new Intake();
+    shooter = new Shooter();
     manager = new RobotManager(intake);
   }
 
@@ -61,6 +65,7 @@ public class Robot extends OpModeRobot {
     drivetrain.update();
     vision.update();
     intake.update();
+    shooter.update();
 
     scheduler.run();
 
@@ -70,12 +75,14 @@ public class Robot extends OpModeRobot {
     Logging.live("Robot/BatteryVolts", RobotController.getBatteryVoltage());
     driveEnergy.update(drivetrain.supplyAmps());
     intakeEnergy.update(intake.supplyAmps());
-    totalEnergy.update(drivetrain.supplyAmps() + intake.supplyAmps());
+    shooterEnergy.update(shooter.supplyAmps());
+    totalEnergy.update(drivetrain.supplyAmps() + intake.supplyAmps() + shooter.supplyAmps());
     Epilogue.update(this);
   }
 
   @Override
   public void disabledInit() {
     intake.stop();
+    shooter.stop();
   }
 }

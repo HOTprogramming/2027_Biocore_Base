@@ -134,6 +134,16 @@ class RobotSimTest {
       driver.setLeftY(0);
       driver.notifyNewData();
 
+      // Hold the shooter trigger: the flywheel spins up to speed. Let go: it stops.
+      driver.setRightTriggerAxis(1.0);
+      driver.notifyNewData();
+      hold(2.0);
+      assertTrue(robot.shooter.atSpeed(), "flywheel at speed: " + robot.shooter.flywheelSpeed());
+      driver.setRightTriggerAxis(0);
+      driver.notifyNewData();
+      hold(0.5);
+      assertFalse(robot.shooter.atSpeed(), "flywheel stopping");
+
       // Hold the intake trigger: the robot manager intakes, the pivot deploys, then the rollers.
       driver.setLeftTriggerAxis(1.0);
       driver.notifyNewData();
