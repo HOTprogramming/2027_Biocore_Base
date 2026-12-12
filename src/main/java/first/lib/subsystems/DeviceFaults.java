@@ -14,32 +14,11 @@ import org.wpilib.system.Timer;
 import org.wpilib.util.Alert;
 
 /**
- * Watches one CTRE device's faults (a TalonFX or a CANcoder) and shows them on dashboards and the
- * driver station, so a faulted motor that just sits there while its partner does the work is
- * noticed (its mechanism still reaches its target, so nothing else shows it).
- *
- * <p>Published live, all the time, under {@code HOT/Motors/<name>/} (NetworkTables sends a value
- * only when it changes, so this costs almost nothing; HOTWire reads it for its header badge and its
- * pit test "Motor faults" row, and finds every device under {@code HOT/Motors/} by itself):
- *
- * <ul>
- *   <li>{@code Faults} (string[]): active faults, by CTRE's names ({@code getFault_<Name>}, as in
- *       Tuner X), e.g. {@code ["RotorFault1"]}. Empty = none.
- *   <li>{@code StickyFaults} (string[]): faults seen since they were last cleared (Tuner X).
- *   <li>{@code Connected} (boolean): the device answers on CAN.
- * </ul>
- *
- * <p>Limits that are working ({@link #NOT_FAULTS}: current limits, soft and hard limits) aren't
- * faults and are left out.
- *
- * <p>An active fault or a lost device also raises a driver station alert ("Shooter/Flywheel2:
- * RotorFault1"). The fault names come from the device's own {@code getFault_*} signals (found once,
- * when it's made), so new faults in a Phoenix update show up by themselves. Faults are read {@link
- * #HZ} times a second: Phoenix sends them at 4 Hz by default (don't call {@code
- * optimizeBusUtilization} on these devices, or the fault signals stop).
+ * Watches one CTRE device's faults (TalonFX or CANcoder). Publishes {@code Faults}, {@code
+ * StickyFaults} and {@code Connected} live under {@code HOT/Motors/<name>/}, and raises a driver
+ * station alert for an active fault or a lost device.
  */
 public final class DeviceFaults {
-  /** How often the faults are read (Hz). */
   public static final double HZ = 4;
 
   public static final String TABLE = "Motors/";
@@ -65,7 +44,7 @@ public final class DeviceFaults {
   private final StatusSignal<?>[] faults;
   private final StatusSignal<?>[] sticky;
   private final BaseStatusSignal[] all;
-  final Alert alert; // package-private for tests
+  final Alert alert;
 
   private double lastRead = Double.NEGATIVE_INFINITY;
   private String[] lastFaults;
@@ -90,8 +69,6 @@ public final class DeviceFaults {
       String n = m.getName();
       boolean active = n.startsWith("getFault_");
       boolean stick = n.startsWith("getStickyFault_");
-      // getFault_X(boolean refresh), with false: getting the signal mustn't wait for (or complain
-      // about) data that hasn't arrived yet; update() refreshes them all at once.
       if ((!active && !stick)
           || m.getParameterCount() != 1
           || m.getParameterTypes()[0] != boolean.class
@@ -117,7 +94,6 @@ public final class DeviceFaults {
     alert = new Alert("Motors", name, name + ": fault", Alert.Level.HIGH);
   }
 
-  /** Call every loop: reads the faults {@link #HZ} times a second and publishes any change. */
   public void update() {
     double now = Timer.getTimestamp();
     if (now - lastRead < 1.0 / HZ) {
@@ -125,14 +101,11 @@ public final class DeviceFaults {
     }
     lastRead = now;
     if (all.length > 0) {
-      // Without error reports: an unplugged motor would print every fault signal to the driver
-      // station console 4 times a second. It shows as Connected = false (and an alert) instead.
       BaseStatusSignal.refreshAll(false, all);
     }
     publish(active(faults, faultNames), active(sticky, stickyNames), device.isConnected());
   }
 
-  /** The fault names whose signal is true. */
   private static String[] active(StatusSignal<?>[] signals, String[] names) {
     List<String> out = new ArrayList<>();
     for (int i = 0; i < signals.length; i++) {
@@ -143,7 +116,6 @@ public final class DeviceFaults {
     return out.toArray(String[]::new);
   }
 
-  /** Publishes on change and sets the alert. Package-private for tests (faults can't be faked). */
   void publish(String[] active, String[] stickyNow, boolean connected) {
     if (!Arrays.equals(active, lastFaults)) {
       lastFaults = active;
@@ -165,17 +137,14 @@ public final class DeviceFaults {
     alert.set(!connected || active.length > 0);
   }
 
-  /** Every fault this device can report (CTRE's names). For tests. */
   String[] faultNames() {
     return faultNames.clone();
   }
 
-  /** The active faults last read (empty = none). */
   public String[] faults() {
     return lastFaults == null ? new String[0] : lastFaults.clone();
   }
 
-  /** True if the device answered on CAN at the last read. */
   public boolean isConnected() {
     return lastConnected == null || lastConnected;
   }

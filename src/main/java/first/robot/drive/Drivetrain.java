@@ -51,10 +51,8 @@ public class Drivetrain extends SwerveDrivetrain<TalonFX, TalonFX, CANcoder> imp
 
   private final BaseStatusSignal[] steerCurrents;
 
-  /** Module names, in the order {@link #create()} passes the modules. */
   private static final String[] MODULE_NAMES = {"FrontLeft", "FrontRight", "BackLeft", "BackRight"};
 
-  /** Every drive motor, steer motor and CANcoder: faults on dashboards ({@link DeviceFaults}). */
   private final DeviceFaults[] deviceFaults;
 
   private double supplyAmps;

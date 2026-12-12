@@ -33,28 +33,14 @@ import org.wpilib.units.measure.Current;
 import org.wpilib.util.Alert;
 
 /**
- * One Kraken (TalonFX), optionally with a CANcoder. Components use it; nothing else should.
- *
- * <ul>
- *   <li>Applies its configuration, retrying up to {@link #CONFIG_ATTEMPTS} times, and remembers
- *       whether it worked ({@link #isConfigured()}). A failed configuration also raises a driver
- *       station alert.
- *   <li>{@link #refresh()} reads the motor once per loop; then {@link #position}, {@link #velocity}
- *       and the currents give one consistent set of readings for the whole loop.
- *   <li>Only the signals we use are sent, at {@link #SIGNAL_HZ}.
- *   <li>Commands are sent only when they change, which keeps CAN traffic down. Phoenix still
- *       repeats the last request on its own as a keepalive.
- *   <li>In simulation, an optional {@link SimMotor} moves the motor.
- *   <li>Its faults (and its CANcoder's) are on dashboards all the time, with a driver station alert
- *       for an active fault ({@link DeviceFaults}, under {@code HOT/Motors/<name>/}).
- * </ul>
+ * One Kraken (TalonFX), optionally with a CANcoder. Components use it; nothing else should. It
+ * applies its configuration (with retries and an alert on failure), reads the motor once per loop,
+ * sends commands only when they change, and watches its faults ({@link DeviceFaults}).
  */
 @Logged(strategy = Logged.Strategy.OPT_IN)
 public final class Kraken {
-  /** How many times to try applying a configuration before giving up. */
   public static final int CONFIG_ATTEMPTS = 5;
 
-  /** How often the motor sends the readings we use (Hz): once per 20 ms robot loop. */
   public static final double SIGNAL_HZ = 50;
 
   public final String name;
@@ -75,13 +61,9 @@ public final class Kraken {
    * peaks).
    */
   public enum VelocityControl {
-    /** VelocityVoltage. Gains in volts (kV about 0.12 for a Kraken X60). */
     VELOCITY_VOLTAGE,
-    /** VelocityTorqueCurrentFOC. Gains in amps. */
     VELOCITY_TORQUE_CURRENT,
-    /** MotionMagicVelocityVoltage. Gains in volts. */
     MOTION_MAGIC_VELOCITY_VOLTAGE,
-    /** MotionMagicVelocityTorqueCurrentFOC. Gains in amps. */
     MOTION_MAGIC_VELOCITY_TORQUE_CURRENT
   }
 
@@ -121,7 +103,6 @@ public final class Kraken {
   private final DeviceFaults faults;
   private final DeviceFaults cancoderFaults;
 
-  /** Readings from the latest {@link #refresh()}, in mechanism units (after the sensor ratio). */
   @Logged public double position;
 
   @Logged public double velocity;
@@ -133,22 +114,18 @@ public final class Kraken {
    */
   @Logged private boolean configured = true;
 
-  /** The result of the last read: OK, or why the readings may be old (CAN trouble). */
   @Logged private String readStatus = StatusCode.OK.getName();
 
-  // The last command sent, for send-on-change.
   private String lastKind = "";
   private double lastValue = Double.NaN;
   private int lastSlot = -1;
   private boolean failing;
   private double lastRefresh = Double.NaN;
 
-  /** A motor without a CANcoder. {@code sim} may be null (it is, except in simulation). */
   public Kraken(String name, int id, String bus, TalonFXConfiguration config, SimMotor sim) {
     this(name, id, bus, config, -1, null, sim);
   }
 
-  /** A motor with a CANcoder on the same bus. */
   public Kraken(
       String name,
       int id,
@@ -182,13 +159,9 @@ public final class Kraken {
     BaseStatusSignal.setUpdateFrequencyForAll(
         SIGNAL_HZ, positionSignal, velocitySignal, statorSignal, supplySignal);
 
-    // Start neutral (off). This also makes CTRE set up its control code now, at startup: the first
-    // command ever sent to any motor takes about 0.3 s on the Systemcore, which made the first loop
-    // after enabling overrun when it happened then.
     neutral();
   }
 
-  /** Reads the motor once for this loop (in simulation, moves the model first). */
   public void refresh() {
     double now = Timer.getTimestamp();
     double dt = Double.isNaN(lastRefresh) ? 0 : now - lastRefresh;
@@ -209,24 +182,18 @@ public final class Kraken {
     }
   }
 
-  /**
-   * The motor's active faults at the last read (CTRE's names, e.g. "RotorFault1"; empty = none).
-   */
   public String[] faults() {
     return faults.faults();
   }
 
-  /** True if every configuration applied. If not, current limits, gains and limits are unknown. */
   public boolean isConfigured() {
     return configured;
   }
 
-  /** The result of the last read: "OK", or why the readings may be old. */
   public String readStatus() {
     return readStatus;
   }
 
-  /** Closed-loop speed (mechanism rotations per second) with the gains in {@code slot}. */
   public void velocity(double rps, int slot, VelocityControl control) {
     command(
         control.name(),
@@ -243,7 +210,6 @@ public final class Kraken {
             });
   }
 
-  /** Closed-loop position (mechanism rotations) with the gains in {@code slot}. */
   public void position(double rotations, int slot, PositionControl control) {
     command(
         control.name(),
@@ -264,7 +230,6 @@ public final class Kraken {
             });
   }
 
-  /** Open-loop voltage. */
   public void voltage(double volts) {
     command("voltage", volts, 0, () -> voltageRequest.withOutput(volts));
   }
@@ -295,16 +260,14 @@ public final class Kraken {
     Telemetry.log("Motors/" + name + "/Configured", configured);
   }
 
-  /** No output: the motor brakes or coasts, as configured. */
   public void neutral() {
     command("neutral", 0, 0, () -> neutralRequest);
   }
 
-  /** Applies a new configuration (for example, other current limits). Slow: call rarely. */
   public void applyConfig(TalonFXConfiguration config) {
     configured = true;
     checkConfig(tryUntilOk(() -> talon.getConfigurator().apply(config)), "config");
-    lastKind = ""; // resend the next command
+    lastKind = "";
   }
 
   private void checkConfig(StatusCode code, String what) {
@@ -315,7 +278,6 @@ public final class Kraken {
     configAlert.set(!configured);
   }
 
-  /** Runs a configuration call until it succeeds, up to {@link #CONFIG_ATTEMPTS} times. */
   private static StatusCode tryUntilOk(Supplier<StatusCode> apply) {
     StatusCode code = StatusCode.OK;
     for (int i = 0; i < CONFIG_ATTEMPTS; i++) {
@@ -327,7 +289,6 @@ public final class Kraken {
     return code;
   }
 
-  /** Sends a command unless it is the same as the last one sent successfully. */
   private void command(String kind, double value, int slot, Supplier<ControlRequest> request) {
     if (kind.equals(lastKind) && value == lastValue && slot == lastSlot) {
       return;
@@ -342,8 +303,8 @@ public final class Kraken {
       lastValue = value;
       lastSlot = slot;
     } else {
-      lastKind = ""; // not remembered, so it is retried next loop
-      if (!failing) { // report when failures start, not every loop
+      lastKind = "";
+      if (!failing) {
         failing = true;
         System.err.println("[" + name + "] command " + kind + " failed: " + code);
       }
