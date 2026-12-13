@@ -61,7 +61,7 @@ public class Robot extends OpModeRobot {
     vision = new Vision(drivetrain);
     intake = new Intake();
     shooter = new Shooter();
-    manager = new RobotManager(intake);
+    manager = new RobotManager(intake, shooter);
     canBuses = new CanBusStatus(Constants.CAN_BUS, drivetrain.canBusName());
   }
 
@@ -74,7 +74,6 @@ public class Robot extends OpModeRobot {
 
     scheduler.run();
 
-    manager.log();
     Logging.live("Robot/OpMode", RobotState.getOpMode());
     Logging.live("Robot/MatchTime", MatchState.getMatchTime());
     Logging.live("Robot/BatteryVolts", RobotController.getBatteryVoltage());

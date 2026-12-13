@@ -1,5 +1,7 @@
 package first.lib.subsystems;
 
+import com.ctre.phoenix6.configs.CurrentLimitsConfigs;
+
 /**
  * One motor group inside a subsystem, such as an intake's pivot or roller (Maya's component
  * pattern). Components own their motors and don't share them.
@@ -41,4 +43,7 @@ public interface Component {
 
   /** No output on any motor in the component. */
   void stop();
+
+  /** Changes only the current limits, on every motor in the component. */
+  void setCurrentLimits(CurrentLimitsConfigs limits);
 }

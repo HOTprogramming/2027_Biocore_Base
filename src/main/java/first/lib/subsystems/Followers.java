@@ -1,5 +1,6 @@
 package first.lib.subsystems;
 
+import com.ctre.phoenix6.configs.CurrentLimitsConfigs;
 import com.ctre.phoenix6.signals.MotorAlignmentValue;
 import java.util.ArrayList;
 import java.util.List;
@@ -43,6 +44,12 @@ final class Followers {
       total += reading.applyAsDouble(f.motor());
     }
     return total;
+  }
+
+  void setCurrentLimits(CurrentLimitsConfigs limits) {
+    for (Follower f : followers) {
+      f.motor().setCurrentLimits(limits);
+    }
   }
 
   boolean isConfigured() {

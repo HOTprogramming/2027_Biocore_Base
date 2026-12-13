@@ -2,13 +2,11 @@ package first.robot.opmodes;
 
 import first.robot.Robot;
 import first.robot.RobotManager;
-import first.robot.RobotManager.State;
 import org.wpilib.opmode.OpMode;
 import org.wpilib.opmode.Teleop;
 
 /**
- * Teleop. The driver drives with the sticks; held buttons ask the {@link RobotManager} for robot
- * states.
+ * Teleop. The driver drives with the sticks; held buttons run the {@link RobotManager}'s actions.
  *
  * <p>Driver controller:
  *
@@ -36,11 +34,9 @@ public class TeleopOpMode implements OpMode {
     driver.faceLeft().whileTrue(robot.drivetrain.xLock());
     driver.start().onTrue(robot.drivetrain.resetHeading());
 
-    // Robot states: held buttons ask the robot manager for them.
-    driver.leftTrigger().whileTrue(robot.manager.request(State.INTAKING));
-    driver.leftBumper().whileTrue(robot.manager.request(State.OUTTAKING));
-
-    // The robot manager doesn't use the shooter, so the button runs its command directly.
-    driver.rightTrigger().whileTrue(robot.shooter.spinUp());
+    // Actions: each runs while its button is held.
+    driver.leftTrigger().whileTrue(robot.manager.intake());
+    driver.leftBumper().whileTrue(robot.manager.outtake());
+    driver.rightTrigger().whileTrue(robot.manager.spinUp());
   }
 }

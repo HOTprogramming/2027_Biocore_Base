@@ -6,6 +6,7 @@ import com.ctre.phoenix6.StatusCode;
 import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.alerts.AlertableCollection;
 import com.ctre.phoenix6.configs.CANcoderConfiguration;
+import com.ctre.phoenix6.configs.CurrentLimitsConfigs;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.controls.ControlRequest;
 import com.ctre.phoenix6.controls.Follower;
@@ -127,6 +128,8 @@ public final class Kraken {
   private int lastSlot = -1;
   private boolean failing;
   private double lastRefresh = Double.NaN;
+  private String currentLimits;
+  private double lastLimitsFailure = Double.NEGATIVE_INFINITY;
 
   public Kraken(String name, int id, String bus, TalonFXConfiguration config, SimMotor sim) {
     this(name, id, bus, config, -1, null, sim);
@@ -145,6 +148,7 @@ public final class Kraken {
     CANBus canBus = new CANBus(bus);
     talon = new TalonFX(id, canBus);
     checkConfig(tryUntilOk(() -> talon.getConfigurator().apply(config)), "config");
+    currentLimits = config.CurrentLimits.serialize();
     if (cancoderId >= 0) {
       cancoder = new CANcoder(cancoderId, canBus);
       checkConfig(
@@ -264,10 +268,20 @@ public final class Kraken {
     command("neutral", 0, 0, () -> neutralRequest);
   }
 
-  public void applyConfig(TalonFXConfiguration config) {
-    configured = true;
-    checkConfig(tryUntilOk(() -> talon.getConfigurator().apply(config)), "config");
-    lastKind = "";
+  /** Changes only the current limits, when they differ. Retries at most once a second. */
+  public void setCurrentLimits(CurrentLimitsConfigs limits) {
+    String wanted = limits.serialize();
+    double now = Timer.getTimestamp();
+    if (wanted.equals(currentLimits) || now - lastLimitsFailure < 1.0) {
+      return;
+    }
+    StatusCode code = talon.getConfigurator().apply(limits);
+    if (code.isOK()) {
+      currentLimits = wanted;
+    } else {
+      lastLimitsFailure = now;
+      System.err.println("[" + name + "] current limits failed: " + code);
+    }
   }
 
   private void checkConfig(StatusCode code, String what) {

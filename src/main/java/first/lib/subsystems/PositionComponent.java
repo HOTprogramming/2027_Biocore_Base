@@ -1,5 +1,6 @@
 package first.lib.subsystems;
 
+import com.ctre.phoenix6.configs.CurrentLimitsConfigs;
 import com.ctre.phoenix6.signals.MotorAlignmentValue;
 import java.util.function.ToDoubleFunction;
 import org.wpilib.epilogue.Logged;
@@ -144,6 +145,12 @@ public final class PositionComponent implements Component {
   public void stop() {
     active = false;
     leader.neutral();
+  }
+
+  @Override
+  public void setCurrentLimits(CurrentLimitsConfigs limits) {
+    leader.setCurrentLimits(limits);
+    followers.setCurrentLimits(limits);
   }
 
   public String refused() {

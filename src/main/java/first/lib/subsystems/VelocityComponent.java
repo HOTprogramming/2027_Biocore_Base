@@ -1,5 +1,6 @@
 package first.lib.subsystems;
 
+import com.ctre.phoenix6.configs.CurrentLimitsConfigs;
 import com.ctre.phoenix6.signals.MotorAlignmentValue;
 import java.util.function.ToDoubleFunction;
 import org.wpilib.epilogue.Logged;
@@ -157,6 +158,14 @@ public final class VelocityComponent implements Component {
     for (Kraken m : motors) {
       m.neutral();
     }
+  }
+
+  @Override
+  public void setCurrentLimits(CurrentLimitsConfigs limits) {
+    for (Kraken m : motors) {
+      m.setCurrentLimits(limits);
+    }
+    followers.setCurrentLimits(limits);
   }
 
   public String refused() {
