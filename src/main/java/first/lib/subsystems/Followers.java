@@ -8,14 +8,16 @@ import java.util.function.ToDoubleFunction;
 
 /**
  * The follower motors of one component. Each follower copies its leader's output inside the motor
- * controller and is only ever told to follow. {@code Aligned}/{@code Opposed} replaces the
- * follower's Inverted setting; a working follower reads the same velocity sign as its leader.
+ * controller and is only ever told to follow (or, while a song plays, to play its tone). {@code
+ * Aligned}/{@code Opposed} replaces the follower's Inverted setting; a working follower reads the
+ * same velocity sign as its leader.
  */
 final class Followers {
   private record Follower(Kraken motor, MotorAlignmentValue alignment) {}
 
   private final Kraken leader;
   private final List<Follower> followers = new ArrayList<>();
+  private boolean playing;
 
   Followers(Kraken leader) {
     this.leader = leader;
@@ -33,8 +35,22 @@ final class Followers {
   void update() {
     for (Follower f : followers) {
       f.motor().refresh();
-      f.motor().follow(leader, f.alignment());
+      if (!playing) {
+        f.motor().follow(leader, f.alignment());
+      }
       f.motor().logReadings();
+    }
+  }
+
+  /** Plays a tone on every follower (hz); 0 ends it, and they follow the leader again. */
+  void tone(double hz) {
+    playing = hz > 0;
+    for (Follower f : followers) {
+      if (playing) {
+        f.motor().tone(hz);
+      } else {
+        f.motor().follow(leader, f.alignment());
+      }
     }
   }
 

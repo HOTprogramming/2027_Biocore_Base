@@ -2,8 +2,6 @@ package first.robot.opmodes;
 
 import first.robot.Robot;
 import first.robot.RobotManager;
-import org.wpilib.command3.Scheduler;
-import org.wpilib.driverstation.RobotState;
 import org.wpilib.opmode.OpMode;
 import org.wpilib.opmode.Teleop;
 
@@ -21,18 +19,14 @@ import org.wpilib.opmode.Teleop;
  *   <li>start: make the current heading "forward"
  * </ul>
  *
- * <p>At practice (no field system attached), the motors play a short song when teleop is enabled,
- * and nothing moves until it ends.
+ * <p>For matches. {@link PracticeTeleopOpMode} is the same, plus a warning siren when enabled.
  *
  * <p>Everything set up here (default commands, bindings) belongs to this opmode: v3 removes it when
  * the opmode ends, and a new one is built for the next enable.
  */
 @Teleop(name = "Teleop")
 public class TeleopOpMode implements OpMode {
-  private final Robot robot;
-
   public TeleopOpMode(Robot robot) {
-    this.robot = robot;
     var driver = robot.driver;
 
     // Driving.
@@ -46,12 +40,5 @@ public class TeleopOpMode implements OpMode {
     driver.leftTrigger().whileTrue(robot.manager.intake());
     driver.leftBumper().whileTrue(robot.manager.outtake());
     driver.rightTrigger().whileTrue(robot.manager.spinUp());
-  }
-
-  @Override
-  public void start() {
-    if (!RobotState.isFMSAttached()) {
-      Scheduler.getDefault().schedule(robot.manager.startupSong());
-    }
   }
 }

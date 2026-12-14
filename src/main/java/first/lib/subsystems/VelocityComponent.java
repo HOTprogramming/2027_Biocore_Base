@@ -166,6 +166,7 @@ public final class VelocityComponent implements Component {
     for (Kraken m : motors) {
       m.tone(hz);
     }
+    followers.tone(hz);
   }
 
   @Override

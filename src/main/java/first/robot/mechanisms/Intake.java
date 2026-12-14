@@ -119,11 +119,17 @@ public class Intake implements Mechanism {
   }
 
   /**
-   * Plays a song on the rollers; the pivot stays where it is, so nothing moves. Highest priority:
+   * Plays a song on the pivot and roller motors; they make noise but don't move. Highest priority:
    * nothing else can use the intake until the song ends.
    */
   public Command play(Song song) {
-    return run(coroutine -> song.play(coroutine, roller::tone))
+    return run(coroutine ->
+            song.play(
+                coroutine,
+                hz -> {
+                  pivot.tone(hz);
+                  roller.tone(hz);
+                }))
         .withPriority(Command.HIGHEST_PRIORITY)
         .named("Intake.Play");
   }

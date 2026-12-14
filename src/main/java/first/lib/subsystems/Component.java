@@ -44,7 +44,7 @@ public interface Component {
   /** No output on any motor in the component. */
   void stop();
 
-  /** Plays a tone (hz, 0 for silence) instead of following a target. Followers stay silent. */
+  /** Plays a tone on every motor (hz) instead of following a target; 0 ends it. */
   void tone(double hz);
 
   /** Changes only the current limits, on every motor in the component. */

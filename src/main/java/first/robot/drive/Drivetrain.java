@@ -4,16 +4,22 @@ import static org.wpilib.units.Units.RadiansPerSecond;
 import static org.wpilib.units.Units.RotationsPerSecond;
 
 import com.ctre.phoenix6.BaseStatusSignal;
+import com.ctre.phoenix6.StatusCode;
 import com.ctre.phoenix6.Utils;
+import com.ctre.phoenix6.controls.ControlRequest;
+import com.ctre.phoenix6.controls.MusicTone;
+import com.ctre.phoenix6.controls.NeutralOut;
 import com.ctre.phoenix6.hardware.CANcoder;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.swerve.SwerveDrivetrain;
 import com.ctre.phoenix6.swerve.SwerveDrivetrainConstants;
+import com.ctre.phoenix6.swerve.SwerveModule;
 import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 import first.lib.Logging;
 import first.lib.subsystems.Kraken;
+import first.lib.subsystems.Song;
 import first.robot.constants.CompBotTunerConstants;
 import first.robot.constants.Constants;
 import first.robot.constants.ControllerConstants;
@@ -46,6 +52,7 @@ public class Drivetrain extends SwerveDrivetrain<TalonFX, TalonFX, CANcoder> imp
       new SwerveRequest.RobotCentric().withDriveRequestType(DriveRequestType.OpenLoopVoltage);
   private final SwerveRequest.SwerveDriveBrake brake = new SwerveRequest.SwerveDriveBrake();
   private final SwerveRequest.Idle idleRequest = new SwerveRequest.Idle();
+  private final ToneRequest toneRequest = new ToneRequest();
 
   private final BaseStatusSignal[] driveCurrents;
 
@@ -164,13 +171,38 @@ public class Drivetrain extends SwerveDrivetrain<TalonFX, TalonFX, CANcoder> imp
   }
 
   /**
-   * Keeps the drivetrain stopped until interrupted. Highest priority: nothing else (not even the
-   * driver's sticks) can drive until it ends.
+   * Plays a song on all eight swerve motors; the wheels don't turn. Highest priority: nothing else
+   * (not even the driver's sticks) can drive until the song ends.
    */
-  public Command holdStopped() {
-    return runRepeatedly(() -> setControl(idleRequest))
+  public Command play(Song song) {
+    return run(coroutine -> {
+          setControl(toneRequest);
+          song.play(coroutine, hz -> toneRequest.hz = hz); // ends at 0 hz: neutral
+        })
         .withPriority(Command.HIGHEST_PRIORITY)
-        .named("Drivetrain.HoldStopped");
+        .named("Drivetrain.Play");
+  }
+
+  /**
+   * A swerve request that plays a tone on every drive and steer motor. CTRE's swerve thread applies
+   * the drivetrain's request to the motors many times a second, so a tone sent to a motor directly
+   * would be replaced right away; sending it as the request keeps it playing. 0 hz is neutral.
+   */
+  private static final class ToneRequest implements SwerveRequest {
+    private final MusicTone tone = new MusicTone(0);
+    private final NeutralOut neutral = new NeutralOut();
+    private volatile double hz;
+
+    @Override
+    public StatusCode apply(
+        SwerveDrivetrain.SwerveControlParameters parameters, SwerveModule<?, ?, ?>... modules) {
+      ControlRequest request = hz > 0 ? tone.withAudioFrequency(hz) : neutral;
+      for (var module : modules) {
+        module.getDriveMotor().setControl(request);
+        module.getSteerMotor().setControl(request);
+      }
+      return StatusCode.OK;
+    }
   }
 
   /**

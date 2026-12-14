@@ -151,6 +151,7 @@ public final class PositionComponent implements Component {
   public void tone(double hz) {
     active = false;
     leader.tone(hz);
+    followers.tone(hz);
   }
 
   @Override

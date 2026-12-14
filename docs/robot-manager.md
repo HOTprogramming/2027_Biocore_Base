@@ -64,7 +64,7 @@ Then bind it in teleop: `driver.rightBumper().whileTrue(robot.manager.shoot());`
 ## Things to know
 
 - **Last button wins.** Hold intake, then press outtake: outtake runs. Let go of outtake and the intake is idle, even though the intake button is still held. Press it again to intake. If two buttons need a fixed winner, give one action `withPriority(...)`.
-- **Startup song (practice only).** When teleop is enabled without the field system, `startupSong()` plays a short tune through the intake and shooter motors (CTRE's `MusicTone`) and holds the drivetrain stopped. Its commands have the highest priority, so nothing moves and buttons do nothing for about a second. Change the tune in `STARTUP_SONG`; components play notes with `tone(hz)`.
+- **Startup siren (practice only).** When the **Practice Teleop** opmode is enabled (and the field system isn't attached), `startupSong()` plays a short tune through the drivetrain, intake and shooter motors (CTRE's `MusicTone`). Its commands have the highest priority, so nothing moves and buttons do nothing for about 3 seconds. Change the tune in `STARTUP_SONG`; components play notes with `tone(hz)`.
 - **Disabling ends every action.** Nothing restarts on enable until a button is pressed (or the auto starts).
 - **The pit test** runs subsystem commands directly, one step at a time. That's fine: nothing else runs during the pit test.
 - **Check it on the robot:** the log has each subsystem's targets and readings (`Robot/<subsystem>/...`).
