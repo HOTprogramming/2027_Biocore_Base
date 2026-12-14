@@ -164,6 +164,16 @@ public class Drivetrain extends SwerveDrivetrain<TalonFX, TalonFX, CANcoder> imp
   }
 
   /**
+   * Keeps the drivetrain stopped until interrupted. Highest priority: nothing else (not even the
+   * driver's sticks) can drive until it ends.
+   */
+  public Command holdStopped() {
+    return runRepeatedly(() -> setControl(idleRequest))
+        .withPriority(Command.HIGHEST_PRIORITY)
+        .named("Drivetrain.HoldStopped");
+  }
+
+  /**
    * Drives from the driver's sticks, relative to the driver (forward is away from the driver).
    * Inputs are -1 to 1: squared for finer control near center, then rate limited.
    */

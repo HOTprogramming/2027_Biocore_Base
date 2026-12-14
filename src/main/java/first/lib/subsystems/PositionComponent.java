@@ -148,6 +148,12 @@ public final class PositionComponent implements Component {
   }
 
   @Override
+  public void tone(double hz) {
+    active = false;
+    leader.tone(hz);
+  }
+
+  @Override
   public void setCurrentLimits(CurrentLimitsConfigs limits) {
     leader.setCurrentLimits(limits);
     followers.setCurrentLimits(limits);

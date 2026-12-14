@@ -61,7 +61,7 @@ public class Robot extends OpModeRobot {
     vision = new Vision(drivetrain);
     intake = new Intake();
     shooter = new Shooter();
-    manager = new RobotManager(intake, shooter);
+    manager = new RobotManager(drivetrain, intake, shooter);
     canBuses = new CanBusStatus(Constants.CAN_BUS, drivetrain.canBusName());
   }
 

@@ -8,6 +8,7 @@ import first.lib.Logging;
 import first.lib.subsystems.Kraken;
 import first.lib.subsystems.PositionComponent;
 import first.lib.subsystems.SimMotor;
+import first.lib.subsystems.Song;
 import first.lib.subsystems.VelocityComponent;
 import org.wpilib.command3.Command;
 import org.wpilib.command3.Mechanism;
@@ -115,6 +116,16 @@ public class Intake implements Mechanism {
           coroutine.park();
         })
         .named("Intake.Outtake");
+  }
+
+  /**
+   * Plays a song on the rollers; the pivot stays where it is, so nothing moves. Highest priority:
+   * nothing else can use the intake until the song ends.
+   */
+  public Command play(Song song) {
+    return run(coroutine -> song.play(coroutine, roller::tone))
+        .withPriority(Command.HIGHEST_PRIORITY)
+        .named("Intake.Play");
   }
 
   public Command stow() {

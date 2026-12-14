@@ -1,5 +1,8 @@
 package first.robot;
 
+import first.lib.subsystems.Song;
+import first.lib.subsystems.Song.Note;
+import first.robot.drive.Drivetrain;
 import first.robot.mechanisms.Intake;
 import first.robot.mechanisms.Shooter;
 import org.wpilib.command3.Command;
@@ -17,12 +20,36 @@ import org.wpilib.command3.Command;
  * </ul>
  */
 public final class RobotManager {
+  /** Played when teleop starts at practice: a rising C major arpeggio, about 1 second. */
+  private static final Song STARTUP_SONG =
+      new Song(
+          new Note(523.25, 0.15), // C5
+          new Note(659.25, 0.15), // E5
+          new Note(783.99, 0.15), // G5
+          new Note(1046.5, 0.45)); // C6
+
+  private final Drivetrain drivetrain;
   private final Intake intake;
   private final Shooter shooter;
 
-  public RobotManager(Intake intake, Shooter shooter) {
+  public RobotManager(Drivetrain drivetrain, Intake intake, Shooter shooter) {
+    this.drivetrain = drivetrain;
     this.intake = intake;
     this.shooter = shooter;
+  }
+
+  /**
+   * Plays the startup song through the intake and shooter motors while holding the drivetrain
+   * stopped, so nothing moves until it ends. Its commands have the highest priority: buttons
+   * pressed during the song do nothing (press again after).
+   */
+  public Command startupSong() {
+    return Command.noRequirements(
+            coroutine -> {
+              coroutine.fork(drivetrain.holdStopped());
+              coroutine.awaitAll(intake.play(STARTUP_SONG), shooter.play(STARTUP_SONG));
+            })
+        .named("Robot.StartupSong");
   }
 
   /** Deploys the intake and runs the rollers in. Runs until interrupted. */

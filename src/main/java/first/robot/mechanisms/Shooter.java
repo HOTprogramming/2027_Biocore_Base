@@ -6,6 +6,7 @@ import com.ctre.phoenix6.signals.MotorAlignmentValue;
 import first.lib.Logging;
 import first.lib.subsystems.Kraken;
 import first.lib.subsystems.SimMotor;
+import first.lib.subsystems.Song;
 import first.lib.subsystems.VelocityComponent;
 import org.wpilib.command3.Command;
 import org.wpilib.command3.Mechanism;
@@ -63,6 +64,16 @@ public class Shooter implements Mechanism {
         })
         .withPriority(Command.LOWEST_PRIORITY)
         .named("Shooter.Idle");
+  }
+
+  /**
+   * Plays a song on the flywheel motors; the flywheel doesn't turn. Highest priority: nothing else
+   * can use the shooter until the song ends.
+   */
+  public Command play(Song song) {
+    return run(coroutine -> song.play(coroutine, flywheel::tone))
+        .withPriority(Command.HIGHEST_PRIORITY)
+        .named("Shooter.Play");
   }
 
   public Command spinUp() {

@@ -161,6 +161,14 @@ public final class VelocityComponent implements Component {
   }
 
   @Override
+  public void tone(double hz) {
+    active = false;
+    for (Kraken m : motors) {
+      m.tone(hz);
+    }
+  }
+
+  @Override
   public void setCurrentLimits(CurrentLimitsConfigs limits) {
     for (Kraken m : motors) {
       m.setCurrentLimits(limits);

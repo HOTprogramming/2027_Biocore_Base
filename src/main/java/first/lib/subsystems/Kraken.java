@@ -16,6 +16,7 @@ import com.ctre.phoenix6.controls.MotionMagicTorqueCurrentFOC;
 import com.ctre.phoenix6.controls.MotionMagicVelocityTorqueCurrentFOC;
 import com.ctre.phoenix6.controls.MotionMagicVelocityVoltage;
 import com.ctre.phoenix6.controls.MotionMagicVoltage;
+import com.ctre.phoenix6.controls.MusicTone;
 import com.ctre.phoenix6.controls.NeutralOut;
 import com.ctre.phoenix6.controls.PositionTorqueCurrentFOC;
 import com.ctre.phoenix6.controls.PositionVoltage;
@@ -100,6 +101,7 @@ public final class Kraken {
       new MotionMagicExpoTorqueCurrentFOC(0);
   private final VoltageOut voltageRequest = new VoltageOut(0);
   private final NeutralOut neutralRequest = new NeutralOut();
+  private final MusicTone toneRequest = new MusicTone(0);
 
   private final Alert configAlert;
 
@@ -266,6 +268,11 @@ public final class Kraken {
 
   public void neutral() {
     command("neutral", 0, 0, () -> neutralRequest);
+  }
+
+  /** Plays a tone through the motor (hz, 0 for silence). The motor makes noise but doesn't turn. */
+  public void tone(double hz) {
+    command("tone", hz, 0, () -> toneRequest.withAudioFrequency(hz));
   }
 
   /** Changes only the current limits, when they differ. Retries at most once a second. */
