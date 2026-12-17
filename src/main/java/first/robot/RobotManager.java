@@ -19,8 +19,8 @@ import org.wpilib.command3.Command;
  * </ul>
  */
 public final class RobotManager {
-  /** Played when Practice Teleop starts: a siren wail (600 to 1200 hz), 3 seconds. */
-  private static final Song STARTUP_SONG = Song.siren(600, 1200, 0.5, 9);
+  /** Played when Practice Teleop starts: guitar riff */
+  private static final Song STARTUP_SONG = Song.riff();
 
   private final Drivetrain drivetrain;
   private final Intake intake;
